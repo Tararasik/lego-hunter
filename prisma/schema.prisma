@@ -1,0 +1,78 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AdAuthenticity {
+  ORIGINAL
+  REPLICA
+  UNKNOWN
+}
+
+enum AdCondition {
+  NEW
+  USED
+  UNKNOWN
+}
+
+model Ad {
+  id             String           @id @default(cuid())
+  olxId          String           @unique
+  title          String
+  description    String           @default("")
+  url            String
+  price          Int?
+  publishedAt    DateTime?
+  updatedAt      DateTime?
+  firstSeenAt    DateTime         @default(now())
+  authenticity   AdAuthenticity   @default(UNKNOWN)
+  condition      AdCondition      @default(UNKNOWN)
+
+  adSets AdSet[]
+}
+
+model LegoSet {
+  id        String  @id @default(cuid())
+  setNumber String  @unique
+  nameEn    String?
+  nameUk    String?
+  pieces    Int?
+  year      Int?
+  theme     String?
+  imageUrl  String?
+
+  ads AdSet[]
+}
+
+model AdSet {
+  id        String @id @default(cuid())
+  adId      String
+  legoSetId String
+
+  ad      Ad                 @relation(fields: [adId], references: [id], onDelete: Cascade)
+  legoSet LegoSet            @relation(fields: [legoSetId], references: [id], onDelete: Cascade)
+  prices  PriceObservation[]
+
+  @@unique([adId, legoSetId])
+  @@index([legoSetId])
+}
+
+model PriceObservation {
+  id         String   @id @default(cuid())
+  adSetId    String
+  price      Int
+  observedAt DateTime @default(now())
+
+  adSet AdSet @relation(fields: [adSetId], references: [id], onDelete: Cascade)
+
+  @@index([adSetId, observedAt])
+}
