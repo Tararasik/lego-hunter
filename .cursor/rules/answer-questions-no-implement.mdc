@@ -1,0 +1,29 @@
+---
+description: When the user asks a question, answer only—do not implement unless they ask to build or change code.
+alwaysApply: true
+---
+
+# Questions: answer, don’t implement
+
+When the user’s message is **primarily a question** (ends with `?`, or clearly asks for explanation, opinion, or “how/what/why/should we…”):
+
+1. **Answer the question** in chat: explain, recommend, compare options, or clarify.
+2. **Do not implement** — no file edits, no new scripts, no refactors, no “I went ahead and…”, unless they explicitly ask you to apply, implement, build, fix, or change the codebase in that message or a clear follow-up (“do it”, “apply that”, “implement this”).
+
+## Mixed messages
+
+- Question **+** explicit implementation request → answer briefly, then implement only what they asked to build.
+- Question **without** an implementation request → **answer only**, even if a solution seems obvious.
+
+## Examples
+
+| User message | Agent behavior |
+|--------------|----------------|
+| “What does active days filter do?” | Explain only. |
+| “Should we use Vite or Next?” | Compare and recommend; no scaffold. |
+| “How do we fix the оригінал regex?” | Describe approach; no edit unless they say to implement. |
+| “Add a rule for X” / “Implement the classifier change” | Implement (not question-only). |
+
+## Short acknowledgments
+
+If they only need a yes/no or one fact, keep the reply short; still skip unsolicited code changes.

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { LiveMarketSnapshotJson } from "../api-types.js";
 import { FilterCheckboxes } from "../components/FilterCheckboxes.js";
+import { AuthenticityBadge } from "../components/AuthenticityBadge.js";
 import { formatDate, formatPctBelow, formatUah } from "../format.js";
 import {
   AUTH_VALUES,
@@ -229,7 +230,9 @@ export function SetPage() {
                   <td className="num">{formatUah(row.price)}</td>
                   <td className="num deal">{formatPctBelow(row.pctBelowMedian)}</td>
                   <td>{row.condition}</td>
-                  <td>{row.authenticity}</td>
+                  <td>
+                    <AuthenticityBadge value={row.authenticity} />
+                  </td>
                   <td>
                     <span className="badge">{row.matchMethod}</span>
                     {row.isBundle ? (

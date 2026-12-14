@@ -43,5 +43,9 @@ export type PopularSetJson = {
   setNumber: string;
   nameEn: string | null;
   imageUrl: string | null;
+  /** ORIGINAL + UNKNOWN ad links (default market filter). */
+  marketListingLinks: number;
+  /** All matched ad links including REPLICA. */
   listingLinks: number;
+  replicaListingLinks: number;
 };

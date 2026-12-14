@@ -41,30 +41,75 @@ async function handleApi(
   res: import("node:http").ServerResponse
 ) {
   if (pathname === "/api/sets/popular") {
-    const grouped = await prisma.adSet.groupBy({
-      by: ["legoSetId"],
-      _count: { _all: true },
-      orderBy: { _count: { legoSetId: "desc" } },
-      take: 12,
-    });
+    const POPULAR_LIMIT = 20;
+    /** Ignore sets with too few hunter-eligible links to rank meaningfully. */
+    const MIN_MARKET_LINKS = 10;
+
+    const [totalGrouped, marketGrouped] = await Promise.all([
+      prisma.adSet.groupBy({
+        by: ["legoSetId"],
+        _count: { _all: true },
+      }),
+      prisma.adSet.groupBy({
+        by: ["legoSetId"],
+        where: {
+          ad: { authenticity: { in: ["ORIGINAL", "UNKNOWN"] } },
+        },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const marketById = new Map(
+      marketGrouped.map((row) => [row.legoSetId, row._count._all])
+    );
+    const totalById = new Map(
+      totalGrouped.map((row) => [row.legoSetId, row._count._all])
+    );
+
+    const ranked = [...totalById.keys()]
+      .map((legoSetId) => {
+        const marketListingLinks = marketById.get(legoSetId) ?? 0;
+        const listingLinks = totalById.get(legoSetId) ?? 0;
+        const hunterScore =
+          listingLinks > 0
+            ? (marketListingLinks * marketListingLinks) / listingLinks
+            : 0;
+
+        return { legoSetId, marketListingLinks, listingLinks, hunterScore };
+      })
+      .filter((row) => row.marketListingLinks >= MIN_MARKET_LINKS)
+      .sort(
+        (a, b) =>
+          b.hunterScore - a.hunterScore ||
+          b.marketListingLinks - a.marketListingLinks
+      )
+      .slice(0, POPULAR_LIMIT);
 
     const sets = await prisma.legoSet.findMany({
-      where: { id: { in: grouped.map((row) => row.legoSetId) } },
+      where: { id: { in: ranked.map((row) => row.legoSetId) } },
       select: { id: true, setNumber: true, nameEn: true, imageUrl: true },
     });
 
-    const countById = new Map(
-      grouped.map((row) => [row.legoSetId, row._count._all])
-    );
+    const setById = new Map(sets.map((set) => [set.id, set]));
 
-    const popular = sets
-      .map((set) => ({
-        setNumber: set.setNumber,
-        nameEn: set.nameEn,
-        imageUrl: set.imageUrl,
-        listingLinks: countById.get(set.id) ?? 0,
-      }))
-      .sort((a, b) => b.listingLinks - a.listingLinks);
+    const popular = ranked
+      .map((row) => {
+        const set = setById.get(row.legoSetId);
+        if (!set) return null;
+
+        const replicaListingLinks =
+          row.listingLinks - row.marketListingLinks;
+
+        return {
+          setNumber: set.setNumber,
+          nameEn: set.nameEn,
+          imageUrl: set.imageUrl,
+          marketListingLinks: row.marketListingLinks,
+          listingLinks: row.listingLinks,
+          replicaListingLinks,
+        };
+      })
+      .filter((row): row is NonNullable<typeof row> => row != null);
 
     sendJson(res, 200, { sets: popular });
     return;

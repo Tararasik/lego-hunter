@@ -102,6 +102,13 @@ button {
 
 .popular h2 {
   font-size: 1.1rem;
+  margin-bottom: 0.35rem;
+}
+
+.popular-note {
+  font-size: 0.85rem;
+  margin: 0 0 0.75rem;
+  max-width: 42rem;
 }
 
 .popular-grid {
@@ -140,11 +147,19 @@ button {
   color: var(--muted);
 }
 
+.popular-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 140px;
+  object-fit: contain;
+  object-position: center;
+  background: #fff;
+  border-radius: 6px;
+}
+
 .img-placeholder {
-  width: 80px;
-  height: 80px;
   background: var(--border);
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .set-hero {
@@ -157,6 +172,14 @@ button {
 .set-image {
   border-radius: 8px;
   background: #fff;
+  object-fit: contain;
+  width: 160px;
+  height: 160px;
+}
+
+.popular-links {
+  font-size: 0.85rem;
+  line-height: 1.35;
 }
 
 .set-page h1 {
@@ -322,6 +345,33 @@ button {
   background: #243040;
   color: var(--muted);
 }
+
+.badge-auth {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border: 1px solid transparent;
+}
+
+.badge-auth--original {
+  color: #0d2818;
+  background: #6ee7a8;
+  border-color: #5ad395;
+}
+
+.badge-auth--replica {
+  color: #fff;
+  background: #d63b3b;
+  border-color: #b82e2e;
+}
+
+.badge-auth--unknown {
+  color: #2a1f08;
+  background: #f0c15a;
+  border-color: #d9a83e;
+}
+
 
 .breadcrumb {
   margin-top: 0;

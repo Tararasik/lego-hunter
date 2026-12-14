@@ -13,3 +13,22 @@ export function formatPctBelow(pct: number | null): string {
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("uk-UA");
 }
+
+/** Home popular sets: hunter count first, full index in parentheses. */
+export function formatPopularLinkCounts(set: {
+  marketListingLinks: number;
+  listingLinks: number;
+  replicaListingLinks: number;
+}): string {
+  const { marketListingLinks, listingLinks, replicaListingLinks } = set;
+
+  if (listingLinks <= marketListingLinks) {
+    return `${marketListingLinks} links`;
+  }
+
+  if (replicaListingLinks > 0) {
+    return `${marketListingLinks} links (${listingLinks} total · ${replicaListingLinks} replica)`;
+  }
+
+  return `${marketListingLinks} links (${listingLinks} total)`;
+}

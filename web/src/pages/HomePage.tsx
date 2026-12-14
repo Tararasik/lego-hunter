@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { PopularSetJson } from "../api-types.js";
+import { formatPopularLinkCounts } from "../format.js";
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -51,15 +52,23 @@ export function HomePage() {
 
       {popular.length > 0 ? (
         <section className="popular">
-          <h2>Popular in our index</h2>
+          <h2>Popular for hunting</h2>
+          <p className="muted popular-note">
+            Ranked by non-replica listings; sets flooded with compat shops rank
+            lower even when total volume is high.
+          </p>
           <ul className="popular-grid">
             {popular.map((set) => (
               <li key={set.setNumber}>
                 <Link to={`/sets/${set.setNumber}`} className="popular-card">
                   {set.imageUrl ? (
-                    <img src={set.imageUrl} alt="" width={80} height={80} />
+                    <img
+                      className="popular-thumb"
+                      src={set.imageUrl}
+                      alt=""
+                    />
                   ) : (
-                    <div className="img-placeholder" />
+                    <div className="img-placeholder popular-thumb" />
                   )}
                   <span className="popular-title">
                     <strong>{set.setNumber}</strong>
@@ -67,7 +76,9 @@ export function HomePage() {
                       <span className="popular-name">{set.nameEn}</span>
                     ) : null}
                   </span>
-                  <span className="muted">{set.listingLinks} links</span>
+                  <span className="muted popular-links" title="First number excludes replica-tagged ads">
+                    {formatPopularLinkCounts(set)}
+                  </span>
                 </Link>
               </li>
             ))}
