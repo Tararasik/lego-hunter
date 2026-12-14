@@ -1,5 +1,8 @@
 import type { AdSource } from "../generated/prisma/client.js";
-import { matchSetsToCatalog } from "../classifiers/set-matcher.js";
+import {
+  loadSetNumberCatalog,
+  syncAdSetLinks,
+} from "./ad-set-links.js";
 import { prisma } from "../db/prisma.js";
 import type {
   ListingSource,
@@ -42,49 +45,6 @@ async function loadKnownExternalIds(source: AdSource): Promise<Set<string>> {
   });
 
   return new Set(rows.map((row) => row.externalId));
-}
-
-async function loadSetNumberCatalog(): Promise<Set<string>> {
-  const rows = await prisma.legoSet.findMany({
-    select: { setNumber: true },
-  });
-
-  return new Set(rows.map((row) => row.setNumber));
-}
-
-async function linkAdToSets(
-  adId: string,
-  listing: NormalizedListing,
-  catalog: ReadonlySet<string>
-): Promise<number> {
-  const setNumbers = matchSetsToCatalog(
-    listing.title,
-    listing.description,
-    catalog
-  );
-
-  if (setNumbers.length === 0) {
-    return 0;
-  }
-
-  const sets = await prisma.legoSet.findMany({
-    where: { setNumber: { in: setNumbers } },
-    select: { id: true, setNumber: true },
-  });
-
-  await Promise.all(
-    sets.map((set) =>
-      prisma.adSet.upsert({
-        where: {
-          adId_legoSetId: { adId, legoSetId: set.id },
-        },
-        create: { adId, legoSetId: set.id },
-        update: {},
-      })
-    )
-  );
-
-  return sets.length;
 }
 
 async function upsertListing(
@@ -149,7 +109,12 @@ async function upsertListing(
     });
   }
 
-  const adSetLinks = await linkAdToSets(adId, listing, catalog);
+  const adSetLinks = await syncAdSetLinks(
+    adId,
+    listing.title,
+    listing.description,
+    catalog
+  );
 
   return { kind, priceChanged, adSetLinks };
 }

@@ -8,6 +8,7 @@
     "dev": "tsx watch src/index.ts",
     "import:rebrickable": "tsx src/importers/rebrickable.ts",
     "reauthenticity": "tsx src/scripts/reauthenticity.ts",
+    "rematch": "tsx src/scripts/rematch.ts",
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "sync:incremental": "tsx src/scripts/sync-incremental.ts",
