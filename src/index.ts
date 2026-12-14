@@ -35,7 +35,9 @@ try {
   //   await Promise.all(
   //     batch.map((ad) =>
   //       prisma.ad.upsert({
-  //         where: { olxId: ad.olxId },
+  //         where: {
+  //           source_externalId: { source: "OLX", externalId: ad.externalId },
+  //         },
   //         update: ad,
   //         create: ad,
   //       })

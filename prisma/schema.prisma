@@ -12,6 +12,10 @@ datasource db {
   provider = "postgresql"
 }
 
+enum AdSource {
+  OLX
+}
+
 enum AdAuthenticity {
   ORIGINAL
   REPLICA
@@ -25,19 +29,24 @@ enum AdCondition {
 }
 
 model Ad {
-  id             String           @id @default(cuid())
-  olxId          String           @unique
-  title          String
-  description    String           @default("")
-  url            String
-  price          Int?
-  publishedAt    DateTime?
-  updatedAt      DateTime?
-  firstSeenAt    DateTime         @default(now())
-  authenticity   AdAuthenticity   @default(UNKNOWN)
-  condition      AdCondition      @default(UNKNOWN)
+  id           String         @id @default(cuid())
+  source       AdSource       @default(OLX)
+  externalId   String
+  title        String
+  description  String         @default("")
+  url          String
+  price        Int?
+  publishedAt  DateTime?
+  updatedAt    DateTime?
+  firstSeenAt  DateTime       @default(now())
+  lastSeenAt   DateTime       @default(now())
+  authenticity AdAuthenticity @default(UNKNOWN)
+  condition    AdCondition    @default(UNKNOWN)
 
-  adSets AdSet[]
+  adSets        AdSet[]
+  priceChanges  AdPriceChange[]
+
+  @@unique([source, externalId])
 }
 
 model LegoSet {
@@ -50,7 +59,8 @@ model LegoSet {
   theme     String?
   imageUrl  String?
 
-  ads AdSet[]
+  ads          AdSet[]
+  weeklyStats  SetWeeklyStats[]
 }
 
 model AdSet {
@@ -58,21 +68,35 @@ model AdSet {
   adId      String
   legoSetId String
 
-  ad      Ad                 @relation(fields: [adId], references: [id], onDelete: Cascade)
-  legoSet LegoSet            @relation(fields: [legoSetId], references: [id], onDelete: Cascade)
-  prices  PriceObservation[]
+  ad      Ad      @relation(fields: [adId], references: [id], onDelete: Cascade)
+  legoSet LegoSet @relation(fields: [legoSetId], references: [id], onDelete: Cascade)
 
   @@unique([adId, legoSetId])
   @@index([legoSetId])
 }
 
-model PriceObservation {
+model AdPriceChange {
   id         String   @id @default(cuid())
-  adSetId    String
-  price      Int
+  adId       String
+  price      Int?
   observedAt DateTime @default(now())
 
-  adSet AdSet @relation(fields: [adSetId], references: [id], onDelete: Cascade)
+  ad Ad @relation(fields: [adId], references: [id], onDelete: Cascade)
 
-  @@index([adSetId, observedAt])
+  @@index([adId, observedAt])
+}
+
+model SetWeeklyStats {
+  id          String   @id @default(cuid())
+  legoSetId   String
+  weekStart   DateTime
+  adCount     Int
+  medianPrice Int?
+  minPrice    Int?
+  maxPrice    Int?
+
+  legoSet LegoSet @relation(fields: [legoSetId], references: [id], onDelete: Cascade)
+
+  @@unique([legoSetId, weekStart])
+  @@index([legoSetId, weekStart])
 }

@@ -6,7 +6,7 @@ export function mapOlxAd(ad: OlxAd) {
   const priceParam = ad.params?.find((param) => param.key === "price");
 
   return {
-    olxId: String(ad.id),
+    externalId: String(ad.id),
     title: ad.title,
     description: ad.description,
     url: ad.url,

@@ -5,9 +5,11 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "node --watch src/index.js",
+    "dev": "tsx watch src/index.ts",
     "import:rebrickable": "tsx src/importers/rebrickable.ts",
-    "reauthenticity": "tsx src/scripts/reauthenticity.ts"
+    "reauthenticity": "tsx src/scripts/reauthenticity.ts",
+    "db:migrate": "prisma migrate deploy",
+    "db:generate": "prisma generate"
   },
   "repository": {
     "type": "git",
