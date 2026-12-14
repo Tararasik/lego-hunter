@@ -9,6 +9,7 @@
     "import:rebrickable": "tsx src/importers/rebrickable.ts",
     "reauthenticity": "tsx src/scripts/reauthenticity.ts",
     "rematch": "tsx src/scripts/rematch.ts",
+    "set:market": "tsx src/scripts/set-market.ts",
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "sync:incremental": "tsx src/scripts/sync-incremental.ts",
