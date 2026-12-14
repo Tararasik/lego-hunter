@@ -1,11 +1,17 @@
 import { prisma } from "./db/prisma.js";
-import { DEFAULT_SEARCH_QUERY, runFullSync } from "./services/ingest.js";
+import {
+  FULL_SYNC_SEARCH_QUERIES,
+  runFullSync,
+  runFullSyncQueries,
+} from "./services/ingest.js";
 import { olxListingSource } from "./sources/olx.js";
 
-const query = process.env.OLX_QUERY ?? DEFAULT_SEARCH_QUERY;
+const singleQuery = process.env.OLX_QUERY;
 
 try {
-  const stats = await runFullSync(olxListingSource, { query });
+  const stats = singleQuery
+    ? await runFullSync(olxListingSource, { query: singleQuery })
+    : await runFullSyncQueries(olxListingSource, FULL_SYNC_SEARCH_QUERIES);
   console.log("Sync complete:", stats);
 } catch (error) {
   console.error("Error:", error);

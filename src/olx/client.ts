@@ -27,6 +27,10 @@ const SEARCH_QUERY = `
                 value
                 currency
               }
+              ... on GenericParam {
+                key
+                label
+              }
             }
           }
         }

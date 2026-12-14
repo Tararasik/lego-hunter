@@ -9,7 +9,22 @@ import type {
 
 const UPSERT_BATCH_SIZE = 20;
 
+/** Default for incremental / single-query runs. */
 export const DEFAULT_SEARCH_QUERY = "lego technic";
+
+/**
+ * OLX search coverage (see also sync-full.ts):
+ * - Different query strings return different listing sets (e.g. "lego technic" vs "лего технік").
+ * - Full sync uses one `runStartedAt`; only ads seen in at least one of these harvests get `lastSeenAt`
+ *   updated. A single-query full sync would mark ads missing from that harvest as stale even if they still
+ *   exist under another query.
+ * - Incremental `fetchNew` stops at the first known external id in that query’s feed — alternate queries
+ *   are unreliable for discovering all new ids; use multi-query full sync or explicit fetch-and-diff.
+ */
+export const FULL_SYNC_SEARCH_QUERIES = [
+  "lego technic",
+  "лего технік",
+] as const;
 
 export type IngestStats = {
   fetched: number;
@@ -207,19 +222,54 @@ export async function runFullSync(
   source: ListingSource,
   scope: SearchScope = { query: DEFAULT_SEARCH_QUERY }
 ): Promise<IngestStats> {
+  return runFullSyncQueries(source, [scope.query]);
+}
+
+/** Full harvest for each query; one stale pass after all queries complete. */
+export async function runFullSyncQueries(
+  source: ListingSource,
+  queries: readonly string[] = FULL_SYNC_SEARCH_QUERIES
+): Promise<IngestStats> {
   const runStartedAt = new Date();
 
-  console.log(`Full sync (${source.source}): query="${scope.query}"`);
+  console.log(
+    `Full sync (${source.source}): ${queries.length} queries`,
+    queries
+  );
 
-  const listings = await source.fetchAll(scope);
+  const totals: IngestStats = {
+    fetched: 0,
+    created: 0,
+    updated: 0,
+    priceChanges: 0,
+    adSetLinks: 0,
+  };
 
-  console.log(`Fetched ${listings.length} listings`);
+  let anyListings = false;
 
-  if (listings.length === 0) {
-    throw new Error("Source returned no listings. Database was not changed.");
+  for (const query of queries) {
+    console.log(`\n--- Query: "${query}" ---`);
+    const listings = await source.fetchAll({ query });
+    console.log(`Fetched ${listings.length} listings`);
+
+    if (listings.length === 0) {
+      console.warn(`Skipped empty result for query: "${query}"`);
+      continue;
+    }
+
+    anyListings = true;
+    totals.fetched += listings.length;
+
+    const stats = await ingestListings(source, listings);
+    totals.created += stats.created;
+    totals.updated += stats.updated;
+    totals.priceChanges += stats.priceChanges;
+    totals.adSetLinks += stats.adSetLinks;
   }
 
-  const stats = await ingestListings(source, listings);
+  if (!anyListings) {
+    throw new Error("All queries returned no listings. Database was not changed.");
+  }
 
   const staleAfterFullSync = await prisma.ad.count({
     where: {
@@ -228,9 +278,5 @@ export async function runFullSync(
     },
   });
 
-  return {
-    fetched: listings.length,
-    ...stats,
-    staleAfterFullSync,
-  };
+  return { ...totals, staleAfterFullSync };
 }

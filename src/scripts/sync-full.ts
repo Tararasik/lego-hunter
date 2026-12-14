@@ -1,12 +1,22 @@
 import { prisma } from "../db/prisma.js";
-import { DEFAULT_SEARCH_QUERY, runFullSync } from "../services/ingest.js";
+import {
+  FULL_SYNC_SEARCH_QUERIES,
+  runFullSync,
+  runFullSyncQueries,
+} from "../services/ingest.js";
+import { printSyncReport } from "../services/sync-report.js";
 import { olxListingSource } from "../sources/olx.js";
 
-const query = process.env.OLX_QUERY ?? DEFAULT_SEARCH_QUERY;
+// Override with a single query: OLX_QUERY="лего технік"
+const singleQuery = process.env.OLX_QUERY;
 
 try {
-  const stats = await runFullSync(olxListingSource, { query });
-  console.log("Full sync complete:", stats);
+  const stats = singleQuery
+    ? await runFullSync(olxListingSource, { query: singleQuery })
+    : await runFullSyncQueries(olxListingSource, FULL_SYNC_SEARCH_QUERIES);
+
+  console.log("\nFull sync complete:", stats);
+  await printSyncReport();
 } catch (error) {
   console.error("Full sync failed:", error);
   process.exitCode = 1;
