@@ -1,0 +1,46 @@
+export type LiveMarketConfidence = "ok" | "low";
+export type LiveMarketSort = "price_asc" | "deal_desc";
+
+export type LiveMarketSnapshotJson = {
+  set: {
+    legoSetId: string;
+    setNumber: string;
+    nameEn: string | null;
+    imageUrl: string | null;
+  };
+  filters: {
+    activeSince: string;
+    activeDays: number;
+    excludeReplica: boolean;
+    singleSetOnlyForMedian: boolean;
+  };
+  summary: {
+    listingCount: number;
+    pricedListingCount: number;
+    pricedCompsForMedian: number;
+    median: number | null;
+    min: number | null;
+    confidence: LiveMarketConfidence;
+  };
+  sort: LiveMarketSort;
+  listings: Array<{
+    adId: string;
+    price: number | null;
+    pctBelowMedian: number | null;
+    title: string;
+    url: string;
+    condition: string;
+    authenticity: string;
+    matchMethod: string;
+    lastSeenAt: string;
+    setLinkCount: number;
+    isBundle: boolean;
+  }>;
+};
+
+export type PopularSetJson = {
+  setNumber: string;
+  nameEn: string | null;
+  imageUrl: string | null;
+  listingLinks: number;
+};

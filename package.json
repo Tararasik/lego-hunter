@@ -5,7 +5,13 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "tsx watch src/index.ts",
+    "dev": "concurrently -n api,web -c blue,green \"npm run api:dev\" \"npm run web:dev\"",
+    "api:dev": "tsx watch src/scripts/api-dev.ts",
+    "web:dev": "vite --config web/vite.config.ts",
+    "web:build": "vite build --config web/vite.config.ts",
+    "web:preview": "vite preview --config web/vite.config.ts",
+    "start": "tsx src/scripts/api-dev.ts",
+    "start:web": "npm run start",
     "import:rebrickable": "tsx src/importers/rebrickable.ts",
     "reauthenticity": "tsx src/scripts/reauthenticity.ts",
     "rematch": "tsx src/scripts/rematch.ts",
@@ -36,7 +42,15 @@
     "prisma": "^7.10.1"
   },
   "devDependencies": {
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.2",
+    "concurrently": "^9.2.1",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "react-router-dom": "^7.10.1",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "^7.2.7"
   }
 }
