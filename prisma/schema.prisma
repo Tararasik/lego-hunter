@@ -28,6 +28,12 @@ enum AdCondition {
   UNKNOWN
 }
 
+enum SetMatchMethod {
+  SET_NUMBER
+  ALIAS
+  NAME
+}
+
 model Ad {
   id           String         @id @default(cuid())
   source       AdSource       @default(OLX)
@@ -64,15 +70,17 @@ model LegoSet {
 }
 
 model AdSet {
-  id        String @id @default(cuid())
-  adId      String
-  legoSetId String
+  id          String         @id @default(cuid())
+  adId        String
+  legoSetId   String
+  matchMethod SetMatchMethod @default(SET_NUMBER)
 
   ad      Ad      @relation(fields: [adId], references: [id], onDelete: Cascade)
   legoSet LegoSet @relation(fields: [legoSetId], references: [id], onDelete: Cascade)
 
   @@unique([adId, legoSetId])
   @@index([legoSetId])
+  @@index([matchMethod])
 }
 
 model AdPriceChange {

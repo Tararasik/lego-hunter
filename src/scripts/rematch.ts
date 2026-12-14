@@ -1,7 +1,7 @@
 import { prisma } from "../db/prisma.js";
 import {
-  loadSetNumberCatalog,
-  rematchAdSetLinks,
+  loadMatcherCatalog,
+  rematchAllAdSetLinks,
 } from "../services/ad-set-links.js";
 
 async function linkStats() {
@@ -15,71 +15,25 @@ async function linkStats() {
 }
 
 async function main() {
+  const started = performance.now();
   const before = await linkStats();
   console.log("Before rematch:", before);
 
-  const catalog = await loadSetNumberCatalog();
+  const catalog = await loadMatcherCatalog();
 
-  if (catalog.size === 0) {
+  if (catalog.setNumbers.size === 0) {
     throw new Error("LegoSet catalog is empty. Run npm run import:rebrickable first.");
   }
 
-  const ads = await prisma.ad.findMany({
-    select: { id: true, title: true, description: true },
-  });
-
-  let linkedAds = 0;
-  let totalLinked = 0;
-  let totalRemoved = 0;
-  let gainedLink = 0;
-  let lostAllLinks = 0;
-
-  const batchSize = 50;
-
-  for (let i = 0; i < ads.length; i += batchSize) {
-    const batch = ads.slice(i, i + batchSize);
-
-    const hadLinks = await prisma.ad.findMany({
-      where: { id: { in: batch.map((a) => a.id) }, adSets: { some: {} } },
-      select: { id: true },
-    });
-    const hadLinkIds = new Set(hadLinks.map((a) => a.id));
-
-    for (const ad of batch) {
-      const result = await rematchAdSetLinks(
-        ad.id,
-        ad.title,
-        ad.description,
-        catalog
-      );
-
-      totalLinked += result.linked;
-      totalRemoved += result.removed;
-
-      if (result.linked > 0) linkedAds++;
-
-      const had = hadLinkIds.has(ad.id);
-      const has = result.linked > 0;
-      if (!had && has) gainedLink++;
-      if (had && !has) lostAllLinks++;
-    }
-
-    console.log(
-      `Rematched ${Math.min(i + batchSize, ads.length)} / ${ads.length}`
-    );
-  }
+  console.log("Matching in memory, then bulk DB update…");
+  const stats = await rematchAllAdSetLinks(catalog);
 
   const after = await linkStats();
+  const elapsedSec = ((performance.now() - started) / 1000).toFixed(1);
 
-  console.log("\nRematch complete:", {
-    adsProcessed: ads.length,
-    adsWithAtLeastOneLink: linkedAds,
-    linksUpserted: totalLinked,
-    linksRemoved: totalRemoved,
-    adsGainedFirstLink: gainedLink,
-    adsLostAllLinks: lostAllLinks,
-  });
+  console.log("\nRematch complete:", stats);
   console.log("After rematch:", after);
+  console.log(`Elapsed: ${elapsedSec}s`);
 }
 
 main()

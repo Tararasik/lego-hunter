@@ -64,6 +64,18 @@ export async function printSyncReport() {
   console.log("AdSet rows (links):", adSetRows);
   console.log("Distinct sets with ≥1 ad:", legoSetsInAds);
 
+  const byMatchMethod = await prisma.adSet.groupBy({
+    by: ["matchMethod"],
+    _count: { _all: true },
+  });
+
+  console.log(
+    "AdSet links by match method:",
+    Object.fromEntries(
+      byMatchMethod.map((row) => [row.matchMethod, row._count._all])
+    )
+  );
+
   const linkShape = await prisma.$queryRaw<
     Array<{
       one_set_with_price: number;

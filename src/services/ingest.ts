@@ -1,7 +1,8 @@
 import type { AdSource } from "../generated/prisma/client.js";
 import {
-  loadSetNumberCatalog,
+  loadMatcherCatalog,
   syncAdSetLinks,
+  type MatcherCatalog,
 } from "./ad-set-links.js";
 import { prisma } from "../db/prisma.js";
 import type {
@@ -50,7 +51,7 @@ async function loadKnownExternalIds(source: AdSource): Promise<Set<string>> {
 async function upsertListing(
   source: AdSource,
   listing: NormalizedListing,
-  catalog: ReadonlySet<string>
+  catalog: MatcherCatalog
 ): Promise<{
   kind: "created" | "updated";
   priceChanged: boolean;
@@ -123,7 +124,7 @@ async function ingestListings(
   source: ListingSource,
   listings: NormalizedListing[]
 ): Promise<Omit<IngestStats, "fetched" | "staleAfterFullSync">> {
-  const catalog = await loadSetNumberCatalog();
+  const catalog = await loadMatcherCatalog();
 
   const stats = {
     created: 0,
