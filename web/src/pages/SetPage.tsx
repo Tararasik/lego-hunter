@@ -1,7 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { LiveMarketSnapshotJson } from "../api-types.js";
+import { FilterCheckboxes } from "../components/FilterCheckboxes.js";
 import { formatDate, formatPctBelow, formatUah } from "../format.js";
+import {
+  AUTH_VALUES,
+  authFromSearchParams,
+  authenticityQueryValue,
+  COND_VALUES,
+  condFromSearchParams,
+  conditionQueryValue,
+  formatFilterList,
+  type AuthValue,
+  type CondValue,
+} from "../market-filters.js";
 
 function useMarketQuery(): string {
   const [searchParams] = useSearchParams();
@@ -44,12 +56,31 @@ export function SetPage() {
 
   const sort = searchParams.get("sort") ?? "price";
   const days = searchParams.get("days") ?? "7";
+  const authSelected = authFromSearchParams(searchParams);
+  const condSelected = condFromSearchParams(searchParams);
 
   function updateParam(key: string, value: string | null) {
     const next = new URLSearchParams(searchParams);
     if (value == null || value === "") next.delete(key);
     else next.set(key, value);
     setSearchParams(next);
+  }
+
+  function setAuthSelected(next: AuthValue[]) {
+    const params = new URLSearchParams(searchParams);
+    const q = authenticityQueryValue(next);
+    if (q == null) params.delete("authenticity");
+    else params.set("authenticity", q);
+    params.delete("includeReplica");
+    setSearchParams(params);
+  }
+
+  function setCondSelected(next: CondValue[]) {
+    const params = new URLSearchParams(searchParams);
+    const q = conditionQueryValue(next);
+    if (q == null) params.delete("condition");
+    else params.set("condition", q);
+    setSearchParams(params);
   }
 
   if (loading) {
@@ -94,7 +125,8 @@ export function SetPage() {
           <p className="muted meta">
             OLX UA · active last {filters.activeDays} days · median from{" "}
             {filters.singleSetOnlyForMedian ? "single-set ads" : "all matched ads"}
-            {filters.excludeReplica ? " · excluding replicas" : ""}
+            · auth: {formatFilterList(filters.authenticity)} · condition:{" "}
+            {formatFilterList(filters.condition)}
           </p>
         </div>
       </div>
@@ -155,6 +187,21 @@ export function SetPage() {
             <option value="30">30</option>
           </select>
         </label>
+      </div>
+
+      <div className="filter-bar">
+        <FilterCheckboxes
+          label="Authenticity"
+          values={AUTH_VALUES}
+          selected={authSelected}
+          onChange={(next) => setAuthSelected(next as AuthValue[])}
+        />
+        <FilterCheckboxes
+          label="Condition"
+          values={COND_VALUES}
+          selected={condSelected}
+          onChange={(next) => setCondSelected(next as CondValue[])}
+        />
       </div>
 
       {data.listings.length === 0 ? (

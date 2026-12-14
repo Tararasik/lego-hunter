@@ -8,13 +8,33 @@ import { prisma } from "../db/prisma.js";
 export const MIN_COMPS_FOR_CONFIDENCE = 3;
 export const DEFAULT_ACTIVE_DAYS = 7;
 
+export const ALL_AUTHENTICITY: readonly AdAuthenticity[] = [
+  "ORIGINAL",
+  "REPLICA",
+  "UNKNOWN",
+];
+
+export const ALL_CONDITIONS: readonly AdCondition[] = ["NEW", "USED", "UNKNOWN"];
+
+/** Default hunter pool: exclude explicit replicas. */
+export const DEFAULT_AUTHENTICITY_FILTER: readonly AdAuthenticity[] = [
+  "ORIGINAL",
+  "UNKNOWN",
+];
+
 export type LiveMarketConfidence = "ok" | "low";
 export type LiveMarketSort = "price_asc" | "deal_desc";
 
 export type LiveMarketOptions = {
   /** Listings with lastSeenAt on or after this time count as active. */
   activeSince?: Date;
-  /** Exclude REPLICA ads from comps and listings. */
+  /** When set, only these authenticity values (see resolveMarketAuthenticity). */
+  authenticity?: readonly AdAuthenticity[];
+  /** When set, only these condition values (omit = all conditions). */
+  condition?: readonly AdCondition[];
+  /**
+   * @deprecated Use `authenticity`. When true and authenticity unset: ORIGINAL + UNKNOWN.
+   */
   excludeReplica?: boolean;
   /** Median / min / deal % use only ads linked to exactly one set. */
   singleSetOnlyForMedian?: boolean;
@@ -45,7 +65,8 @@ export type LiveMarketSnapshot = {
   filters: {
     activeSince: Date;
     activeDays: number;
-    excludeReplica: boolean;
+    authenticity: AdAuthenticity[];
+    condition: AdCondition[];
     singleSetOnlyForMedian: boolean;
   };
   summary: {
@@ -90,6 +111,49 @@ function activeSinceFromOptions(options: LiveMarketOptions): Date {
 function activeDaysBetween(since: Date, now = new Date()): number {
   const ms = now.getTime() - since.getTime();
   return Math.max(1, Math.round(ms / (24 * 60 * 60 * 1000)));
+}
+
+export function resolveMarketAuthenticity(
+  options: LiveMarketOptions
+): AdAuthenticity[] | undefined {
+  if (options.authenticity != null) {
+    return options.authenticity.length > 0
+      ? [...options.authenticity]
+      : undefined;
+  }
+
+  if (options.excludeReplica === false) {
+    return undefined;
+  }
+
+  return [...DEFAULT_AUTHENTICITY_FILTER];
+}
+
+export function resolveMarketCondition(
+  options: LiveMarketOptions
+): AdCondition[] | undefined {
+  if (options.condition == null || options.condition.length === 0) {
+    return undefined;
+  }
+
+  if (options.condition.length >= ALL_CONDITIONS.length) {
+    return undefined;
+  }
+
+  return [...options.condition];
+}
+
+function filtersForSnapshot(
+  authenticityPrisma: AdAuthenticity[] | undefined,
+  conditionPrisma: AdCondition[] | undefined
+): {
+  authenticity: AdAuthenticity[];
+  condition: AdCondition[];
+} {
+  return {
+    authenticity: authenticityPrisma ? [...authenticityPrisma] : [...ALL_AUTHENTICITY],
+    condition: conditionPrisma ? [...conditionPrisma] : [...ALL_CONDITIONS],
+  };
 }
 
 function pricesForMedian(
@@ -140,11 +204,16 @@ export async function getLiveMarket(
   setNumber: string,
   options: LiveMarketOptions = {}
 ): Promise<LiveMarketSnapshot> {
-  const excludeReplica = options.excludeReplica ?? true;
   const singleSetOnlyForMedian = options.singleSetOnlyForMedian ?? true;
   const sort = options.sort ?? "price_asc";
   const activeSince = activeSinceFromOptions(options);
   const activeDays = activeDaysBetween(activeSince);
+  const authenticityPrisma = resolveMarketAuthenticity(options);
+  const conditionPrisma = resolveMarketCondition(options);
+  const filterSnapshot = filtersForSnapshot(
+    authenticityPrisma,
+    conditionPrisma
+  );
 
   const legoSet = await prisma.legoSet.findUnique({
     where: { setNumber },
@@ -162,17 +231,16 @@ export async function getLiveMarket(
     );
   }
 
-  const authenticityFilter: AdAuthenticity[] | undefined = excludeReplica
-    ? ["ORIGINAL", "UNKNOWN"]
-    : undefined;
-
   const links = await prisma.adSet.findMany({
     where: {
       legoSetId: legoSet.id,
       ad: {
         lastSeenAt: { gte: activeSince },
-        ...(authenticityFilter
-          ? { authenticity: { in: authenticityFilter } }
+        ...(authenticityPrisma
+          ? { authenticity: { in: [...authenticityPrisma] } }
+          : {}),
+        ...(conditionPrisma
+          ? { condition: { in: [...conditionPrisma] } }
           : {}),
       },
     },
@@ -242,7 +310,8 @@ export async function getLiveMarket(
     filters: {
       activeSince,
       activeDays,
-      excludeReplica,
+      authenticity: filterSnapshot.authenticity,
+      condition: filterSnapshot.condition,
       singleSetOnlyForMedian,
     },
     summary: {

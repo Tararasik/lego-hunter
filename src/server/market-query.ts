@@ -1,10 +1,47 @@
 import type {
-  LiveMarketOptions,
-  LiveMarketSort,
+  AdAuthenticity,
+  AdCondition,
+} from "../generated/prisma/client.js";
+import {
+  ALL_AUTHENTICITY,
+  ALL_CONDITIONS,
+  type LiveMarketOptions,
+  type LiveMarketSort,
 } from "../services/live-market.js";
 
 export class MarketQueryError extends Error {
   readonly status = 400;
+}
+
+function parseEnumCsv<T extends string>(
+  raw: string | null,
+  allowed: readonly T[],
+  label: string
+): T[] | undefined {
+  if (raw == null || raw === "") {
+    return undefined;
+  }
+
+  const parts = raw
+    .split(",")
+    .map((part) => part.trim().toUpperCase())
+    .filter(Boolean);
+
+  const unique = [...new Set(parts)];
+
+  for (const part of unique) {
+    if (!allowed.includes(part as T)) {
+      throw new MarketQueryError(
+        `Invalid ${label} value "${part}". Allowed: ${allowed.join(", ")}`
+      );
+    }
+  }
+
+  if (unique.length === 0) {
+    throw new MarketQueryError(`Query "${label}" must list at least one value`);
+  }
+
+  return unique as T[];
 }
 
 export function marketOptionsFromSearchParams(
@@ -29,9 +66,26 @@ export function marketOptionsFromSearchParams(
     activeSince.setDate(activeSince.getDate() - days);
   }
 
+  const authenticity = parseEnumCsv<AdAuthenticity>(
+    params.get("authenticity"),
+    ALL_AUTHENTICITY,
+    "authenticity"
+  );
+
+  const condition = parseEnumCsv<AdCondition>(
+    params.get("condition"),
+    ALL_CONDITIONS,
+    "condition"
+  );
+
+  const hasExplicitAuthenticity = params.has("authenticity");
+
   return {
     activeSince,
-    excludeReplica: params.get("includeReplica") !== "1",
+    authenticity,
+    condition,
+    excludeReplica:
+      hasExplicitAuthenticity ? undefined : params.get("includeReplica") !== "1",
     singleSetOnlyForMedian: params.get("bundleMedian") !== "1",
     sort,
   };

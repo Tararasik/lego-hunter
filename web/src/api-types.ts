@@ -11,7 +11,8 @@ export type LiveMarketSnapshotJson = {
   filters: {
     activeSince: string;
     activeDays: number;
-    excludeReplica: boolean;
+    authenticity: string[];
+    condition: string[];
     singleSetOnlyForMedian: boolean;
   };
   summary: {
