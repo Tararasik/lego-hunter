@@ -9,7 +9,9 @@
     "import:rebrickable": "tsx src/importers/rebrickable.ts",
     "reauthenticity": "tsx src/scripts/reauthenticity.ts",
     "db:migrate": "prisma migrate deploy",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "sync:incremental": "tsx src/scripts/sync-incremental.ts",
+    "sync:full": "tsx src/scripts/sync-full.ts"
   },
   "repository": {
     "type": "git",
