@@ -1,0 +1,40 @@
+---
+description: Do not change code unless the user explicitly asked; clarify vague or ambiguous tasks first.
+alwaysApply: true
+---
+
+# Explicit request before implementation
+
+Do **not** edit the codebase unless the user’s message **explicitly** asks you to build, change, fix, add, remove, refactor, or apply something.
+
+## What counts as explicit
+
+- Clear verbs: implement, add, fix, change, update, remove, refactor, apply, create, wire up, ship, run migrate, commit, push.
+- A direct follow-up after you proposed something: “do it”, “yes, apply that”, “go ahead”.
+
+## What is not enough (clarify first)
+
+- Vague steering: “let’s work on X”, “there’s an issue with Y”, “we need to improve Z” — **problem statement, not a build order**.
+- Complaints or observations without a requested action: “a lot of wrong ads”, “filters feel off”.
+- Implied fixes you infer from context unless the user confirmed that interpretation.
+
+When intent is unclear, **stop and ask** in chat (one short question or a small set of options). Do not start coding “the obvious fix” while guessing which issue they mean.
+
+## When in doubt
+
+1. **Ask** what they want: investigate only, discuss options, or implement a specific change.
+2. If multiple interpretations exist (e.g. UI filters vs classifier vs bad set matches), **name them** and let them pick.
+3. Prefer a minimal **read-only** step (look at code, reproduce, dry-run) only when that clearly helps the question — still no edits until they ask.
+
+## Relation to question-only rule
+
+If they only asked *how* or *why*, answer only (see `answer-questions-no-implement`). This rule additionally blocks **unrequested implementation** on non-question task messages that are still ambiguous.
+
+## Examples
+
+| User message | Agent behavior |
+|--------------|----------------|
+| “Kind filters — lot of wrong ads” | Ask what “wrong” means (misclassified kind? wrong set match? filter UI?). No code until they specify. |
+| “Let’s work on kind filters” | Ask goal and scope; offer investigate vs implement. |
+| “Fix kind filter so browse defaults to FULL_KIT only” | Implement that scope. |
+| “Add a rule: ask if in doubt” | Add the rule file (explicit ask). |

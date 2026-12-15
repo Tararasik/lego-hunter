@@ -26,6 +26,12 @@ export type SortValue = (typeof SORT_VALUES)[number];
 
 export const ALL_AUTH_SELECTED = ["ORIGINAL", "REPLICA", "UNKNOWN"] as const;
 export const ALL_KIND_SELECTED: KindValue[] = [...KIND_VALUES];
+
+/** Set market table: same pool as median / best-value comps. */
+export const DEFAULT_KIND_SELECTED_MARKET: KindValue[] = [
+  "FULL_KIT",
+  "UNKNOWN",
+];
 export const ALL_MATCH_SELECTED: MatchValue[] = [...MATCH_VALUES];
 
 export function kindFromSearchParams(params: URLSearchParams): KindValue[] {

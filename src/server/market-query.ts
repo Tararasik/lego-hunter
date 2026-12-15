@@ -1,10 +1,13 @@
 import type {
   AdAuthenticity,
   AdCondition,
+  AdListingKind,
 } from "../generated/prisma/client.js";
+import { COMP_ELIGIBLE_LISTING_KINDS } from "../classifiers/comp-eligibility.js";
 import {
   ALL_AUTHENTICITY,
   ALL_CONDITIONS,
+  ALL_LISTING_KINDS,
   type LiveMarketOptions,
   type LiveMarketSort,
 } from "../services/live-market.js";
@@ -78,12 +81,23 @@ export function marketOptionsFromSearchParams(
     "condition"
   );
 
+  const listingKindRaw = params.get("kind");
+  const listingKind =
+    listingKindRaw == null || listingKindRaw === ""
+      ? ([...COMP_ELIGIBLE_LISTING_KINDS] as AdListingKind[])
+      : parseEnumCsv<AdListingKind>(
+          listingKindRaw,
+          ALL_LISTING_KINDS,
+          "kind"
+        );
+
   const hasExplicitAuthenticity = params.has("authenticity");
 
   return {
     activeSince,
     authenticity,
     condition,
+    listingKind,
     excludeReplica:
       hasExplicitAuthenticity ? undefined : params.get("includeReplica") !== "1",
     singleSetOnlyForMedian: params.get("bundleMedian") !== "1",

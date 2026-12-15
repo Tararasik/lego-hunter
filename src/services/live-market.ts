@@ -4,7 +4,10 @@ import type {
   AdListingKind,
   SetMatchMethod,
 } from "../generated/prisma/client.js";
-import { isCompEligibleListingKind } from "../classifiers/comp-eligibility.js";
+import {
+  COMP_ELIGIBLE_LISTING_KINDS,
+  isCompEligibleListingKind,
+} from "../classifiers/comp-eligibility.js";
 import { prisma } from "../db/prisma.js";
 
 export const MIN_COMPS_FOR_CONFIDENCE = 3;
@@ -19,6 +22,17 @@ export const ALL_AUTHENTICITY: readonly AdAuthenticity[] = [
 ];
 
 export const ALL_CONDITIONS: readonly AdCondition[] = ["NEW", "USED", "UNKNOWN"];
+
+export const ALL_LISTING_KINDS: readonly AdListingKind[] = [
+  "UNKNOWN",
+  "FULL_KIT",
+  "ACCESSORY",
+  "BOX_ONLY",
+  "INSTRUCTIONS_ONLY",
+  "PART",
+  "PARTS_BY_WEIGHT",
+  "LOT",
+];
 
 /** Default hunter pool: exclude explicit replicas. */
 export const DEFAULT_AUTHENTICITY_FILTER: readonly AdAuthenticity[] = [
@@ -36,6 +50,8 @@ export type LiveMarketOptions = {
   authenticity?: readonly AdAuthenticity[];
   /** When set, only these condition values (omit = all conditions). */
   condition?: readonly AdCondition[];
+  /** Rows in the table; median still uses comp-eligible kinds only. */
+  listingKind?: readonly AdListingKind[];
   /**
    * @deprecated Use `authenticity`. When true and authenticity unset: ORIGINAL + UNKNOWN.
    */
@@ -76,6 +92,7 @@ export type LiveMarketSnapshot = {
     activeDays: number;
     authenticity: AdAuthenticity[];
     condition: AdCondition[];
+    listingKind: AdListingKind[];
     singleSetOnlyForMedian: boolean;
   };
   summary: {
@@ -158,15 +175,31 @@ export function resolveMarketCondition(
 
 function filtersForSnapshot(
   authenticityPrisma: AdAuthenticity[] | undefined,
-  conditionPrisma: AdCondition[] | undefined
+  conditionPrisma: AdCondition[] | undefined,
+  listingKindFilter: readonly AdListingKind[]
 ): {
   authenticity: AdAuthenticity[];
   condition: AdCondition[];
+  listingKind: AdListingKind[];
 } {
   return {
     authenticity: authenticityPrisma ? [...authenticityPrisma] : [...ALL_AUTHENTICITY],
     condition: conditionPrisma ? [...conditionPrisma] : [...ALL_CONDITIONS],
+    listingKind: [...listingKindFilter],
   };
+}
+
+function resolveMarketListingKind(
+  options: LiveMarketOptions
+): readonly AdListingKind[] {
+  const picked = options.listingKind;
+  if (picked == null || picked.length === 0) {
+    return COMP_ELIGIBLE_LISTING_KINDS;
+  }
+  if (picked.length >= ALL_LISTING_KINDS.length) {
+    return ALL_LISTING_KINDS;
+  }
+  return picked;
 }
 
 function pricesForMedian(
@@ -287,9 +320,12 @@ export async function getLiveMarket(
   const activeDays = activeDaysBetween(activeSince);
   const authenticityPrisma = resolveMarketAuthenticity(options);
   const conditionPrisma = resolveMarketCondition(options);
+  const listingKindFilter = resolveMarketListingKind(options);
+  const listingKindSet = new Set(listingKindFilter);
   const filterSnapshot = filtersForSnapshot(
     authenticityPrisma,
-    conditionPrisma
+    conditionPrisma,
+    listingKindFilter
   );
 
   const legoSet = await prisma.legoSet.findUnique({
@@ -391,8 +427,6 @@ export async function getLiveMarket(
   const confidence: LiveMarketConfidence =
     pricedCompsForMedian >= MIN_COMPS_FOR_CONFIDENCE ? "ok" : "low";
 
-  const pricedListingCount = listings.filter((row) => row.price != null).length;
-
   for (const row of listings) {
     if (
       row.price != null &&
@@ -404,6 +438,13 @@ export async function getLiveMarket(
       row.pctBelowMedian = pctBelowMedian(row.price, median);
     }
   }
+
+  const visibleListings = listings.filter((row) =>
+    listingKindSet.has(row.listingKind)
+  );
+  const pricedListingCount = visibleListings.filter(
+    (row) => row.price != null
+  ).length;
 
   return {
     set: {
@@ -417,10 +458,11 @@ export async function getLiveMarket(
       activeDays,
       authenticity: filterSnapshot.authenticity,
       condition: filterSnapshot.condition,
+      listingKind: filterSnapshot.listingKind,
       singleSetOnlyForMedian,
     },
     summary: {
-      listingCount: listings.length,
+      listingCount: visibleListings.length,
       pricedListingCount,
       pricedCompsForMedian,
       median,
@@ -430,6 +472,6 @@ export async function getLiveMarket(
       replicaActiveLinks,
     },
     sort,
-    listings: sortListings(listings, sort, confidence, median),
+    listings: sortListings(visibleListings, sort, confidence, median),
   };
 }

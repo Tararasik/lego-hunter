@@ -13,6 +13,7 @@ export type LiveMarketSnapshotJson = {
     activeDays: number;
     authenticity: string[];
     condition: string[];
+    listingKind: string[];
     singleSetOnlyForMedian: boolean;
   };
   summary: {

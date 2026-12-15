@@ -11,6 +11,10 @@ import {
   formatVsMedianPercent,
 } from "../format.js";
 import {
+  KIND_VALUES,
+  type KindValue,
+} from "../browse-filters.js";
+import {
   AUTH_VALUES,
   authFromSearchParams,
   authenticityQueryValue,
@@ -18,6 +22,8 @@ import {
   condFromSearchParams,
   conditionQueryValue,
   formatFilterList,
+  kindFromSearchParamsMarket,
+  kindQueryValueMarket,
   type AuthValue,
   type CondValue,
 } from "../market-filters.js";
@@ -65,6 +71,7 @@ export function SetPage() {
   const days = searchParams.get("days") ?? "7";
   const authSelected = authFromSearchParams(searchParams);
   const condSelected = condFromSearchParams(searchParams);
+  const kindSelected = kindFromSearchParamsMarket(searchParams);
 
   function updateParam(key: string, value: string | null) {
     const next = new URLSearchParams(searchParams);
@@ -87,6 +94,14 @@ export function SetPage() {
     const q = conditionQueryValue(next);
     if (q == null) params.delete("condition");
     else params.set("condition", q);
+    setSearchParams(params);
+  }
+
+  function setKindSelected(next: KindValue[]) {
+    const params = new URLSearchParams(searchParams);
+    const q = kindQueryValueMarket(next);
+    if (q == null) params.delete("kind");
+    else params.set("kind", q);
     setSearchParams(params);
   }
 
@@ -135,7 +150,8 @@ export function SetPage() {
             OLX UA · active last {filters.activeDays} days · median from{" "}
             {filters.singleSetOnlyForMedian ? "single-set ads" : "all matched ads"}
             · auth: {formatFilterList(filters.authenticity)} · condition:{" "}
-            {formatFilterList(filters.condition)}
+            {formatFilterList(filters.condition)} · kind:{" "}
+            {formatFilterList(filters.listingKind)}
           </p>
         </div>
       </div>
@@ -225,6 +241,12 @@ export function SetPage() {
           values={COND_VALUES}
           selected={condSelected}
           onChange={(next) => setCondSelected(next as CondValue[])}
+        />
+        <FilterCheckboxes
+          label="Listing kind"
+          values={KIND_VALUES}
+          selected={kindSelected}
+          onChange={(next) => setKindSelected(next as KindValue[])}
         />
       </div>
 

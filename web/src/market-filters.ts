@@ -1,3 +1,10 @@
+import {
+  DEFAULT_KIND_SELECTED_MARKET,
+  KIND_VALUES,
+  kindQueryValue,
+  type KindValue,
+} from "./browse-filters.js";
+
 export const AUTH_VALUES = ["ORIGINAL", "REPLICA", "UNKNOWN"] as const;
 export const COND_VALUES = ["NEW", "USED", "UNKNOWN"] as const;
 
@@ -62,6 +69,23 @@ export function conditionQueryValue(selected: CondValue[]): string | null {
     return null;
   }
   return selected.join(",");
+}
+
+export function kindFromSearchParamsMarket(
+  params: URLSearchParams
+): KindValue[] {
+  return parseCsvParam(
+    params.get("kind"),
+    KIND_VALUES,
+    DEFAULT_KIND_SELECTED_MARKET
+  ) as KindValue[];
+}
+
+export function kindQueryValueMarket(selected: KindValue[]): string | null {
+  if (listsEqual(selected, DEFAULT_KIND_SELECTED_MARKET)) {
+    return null;
+  }
+  return kindQueryValue(selected);
 }
 
 export function formatFilterList(values: string[]): string {
