@@ -3,8 +3,10 @@ import { createServer } from "node:http";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { prisma } from "../db/prisma.js";
+import { browseListings } from "../services/browse-listings.js";
 import { getBestValueKits } from "../services/best-value-kits.js";
 import { getLiveMarket } from "../services/live-market.js";
+import { BrowseQueryError, browseOptionsFromSearchParams } from "./browse-query.js";
 import {
   MarketQueryError,
   marketOptionsFromSearchParams,
@@ -139,6 +141,13 @@ async function handleApi(
     return;
   }
 
+  if (pathname === "/api/listings/browse") {
+    const options = browseOptionsFromSearchParams(searchParams);
+    const result = await browseListings(options);
+    sendJson(res, 200, result);
+    return;
+  }
+
   const marketMatch = /^\/api\/sets\/([^/]+)\/market$/.exec(pathname);
   if (marketMatch) {
     const setNumber = normalizeSetNumberParam(decodeURIComponent(marketMatch[1]!));
@@ -207,6 +216,11 @@ export function startHttpServer() {
       res.end("Not found");
     } catch (error) {
       if (error instanceof MarketQueryError) {
+        sendJson(res, error.status, { error: error.message });
+        return;
+      }
+
+      if (error instanceof BrowseQueryError) {
         sendJson(res, error.status, { error: error.message });
         return;
       }

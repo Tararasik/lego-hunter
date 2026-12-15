@@ -58,6 +58,42 @@ export type BestValueKitJson = {
   condition: string;
 };
 
+export type BrowseListingsJson = {
+  filters: {
+    activeSince: string;
+    activeDays: number;
+    authenticity: string[];
+    condition: string[];
+    listingKind: string[];
+    matchMethod: string[];
+    setNumber?: string;
+    titleQuery?: string;
+    unlinkedOnly: boolean;
+    bundleOnly: boolean;
+    staleOnly: boolean;
+    limit: number;
+    offset: number;
+    sort: string;
+  };
+  total: number;
+  rows: Array<{
+    linkId: string | null;
+    adId: string;
+    setNumber: string | null;
+    setNameEn: string | null;
+    matchMethod: string | null;
+    price: number | null;
+    title: string;
+    url: string;
+    condition: string;
+    authenticity: string;
+    listingKind: string;
+    lastSeenAt: string;
+    setLinkCount: number;
+    isStale: boolean;
+  }>;
+};
+
 export type PopularSetJson = {
   setNumber: string;
   nameEn: string | null;

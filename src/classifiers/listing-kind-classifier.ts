@@ -17,7 +17,11 @@ const LISTING_KIND_RULES: ListingKindRule[] = [
     pattern:
       /(?:\d+\s*)?(?:грн|uah)\s*\/\s*кг|(?:за|по)\s+кілограм|(?:за|на)\s+вагу|прода[ються]?\s+на\s+вагу/iu,
   },
-  { kind: "BOX_ONLY", pattern: /коробк[аиі]\s+від/iu },
+  {
+    kind: "BOX_ONLY",
+    // Require whole word "від" (not prefix of відправка).
+    pattern: /коробк[аиі]\s+від(?![\p{L}\p{N}])/iu,
+  },
   {
     kind: "INSTRUCTIONS_ONLY",
     pattern:
@@ -36,7 +40,7 @@ const LISTING_KIND_RULES: ListingKindRule[] = [
   {
     kind: "PART",
     pattern:
-      /(?:окрем[аі]|одна|одну)\s+детал|тільки\s+детал|лише\s+детал|запчастин|окремі\s+деталі/iu,
+      /(?:окрем[аі]|одна|одну)\s+детал(?![\p{L}\p{N}])|тільки\s+детал|лише\s+детал|(?<![\p{L}\p{N}])запчастин(?:и|а|у)?(?![\p{L}\p{N}])|окремі\s+деталі/iu,
   },
 ];
 
