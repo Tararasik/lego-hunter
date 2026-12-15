@@ -1,5 +1,17 @@
-import { AdAuthenticity } from "../generated/prisma/client.js";
+import {
+  AdAuthenticity,
+  type AdListingKind,
+} from "../generated/prisma/client.js";
 import type { OlxAd } from "../olx/types.js";
+import { isCompEligibleListingKind } from "./comp-eligibility.js";
+import { matchesReplicaFloodSet } from "./replica-flood-sets.js";
+
+export type ClassifyAuthenticityOptions = {
+  /** Set numbers matched from title/description (ingest or rematch). */
+  matchedSetNumbers?: readonly string[];
+  /** When set, replica-flood strict rule applies only to comp-eligible kinds. */
+  listingKind?: AdListingKind;
+};
 
 /** Not preceded/followed by a letter or digit (Unicode). */
 function wholeWord(term: string): RegExp {
@@ -119,7 +131,8 @@ export function classificationText(
 }
 
 export function classifyAuthenticity(
-  ad: Pick<OlxAd, "title" | "description">
+  ad: Pick<OlxAd, "title" | "description">,
+  options: ClassifyAuthenticityOptions = {}
 ): AdAuthenticity {
   const text = classificationText(ad);
   const titleOnly = classificationText({ title: ad.title, description: "" });
@@ -137,6 +150,14 @@ export function classifyAuthenticity(
   }
 
   if (compatWordingPatterns.some((pattern) => pattern.test(text))) {
+    return "REPLICA";
+  }
+
+  const listingKind = options.listingKind ?? "FULL_KIT";
+  if (
+    matchesReplicaFloodSet(options.matchedSetNumbers) &&
+    isCompEligibleListingKind(listingKind)
+  ) {
     return "REPLICA";
   }
 

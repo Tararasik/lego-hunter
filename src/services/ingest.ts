@@ -149,7 +149,9 @@ async function ingestListings(
     }
 
     console.log(
-      `Ingested ${Math.min(i + UPSERT_BATCH_SIZE, listings.length)} / ${listings.length}`
+      `Ingested ${Math.min(i + UPSERT_BATCH_SIZE, listings.length)} / ${
+        listings.length
+      }`
     );
   }
 
@@ -235,7 +237,9 @@ export async function runFullSyncQueries(
   }
 
   if (!anyListings) {
-    throw new Error("All queries returned no listings. Database was not changed.");
+    throw new Error(
+      "All queries returned no listings. Database was not changed."
+    );
   }
 
   const staleAfterFullSync = await prisma.ad.count({

@@ -1,6 +1,12 @@
 import type { AdAuthenticity } from "../generated/prisma/client.js";
-import { prisma } from "../db/prisma.js";
 import { classifyAuthenticity } from "../classifiers/authenticity-classifier.js";
+import { matchedSetNumbersFromText } from "../classifiers/classify-ad.js";
+import { classifyListingKind } from "../classifiers/listing-kind-classifier.js";
+import {
+  loadMatcherCatalog,
+  type MatcherCatalog,
+} from "../services/ad-set-links.js";
+import { prisma } from "../db/prisma.js";
 
 const AUTH_LABELS = ["ORIGINAL", "REPLICA", "UNKNOWN"] as const satisfies readonly AdAuthenticity[];
 
@@ -70,14 +76,45 @@ async function main() {
     console.log("Dry run — no database updates.\n");
   }
 
-  const ads = await prisma.ad.findMany({
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      authenticity: true,
-    },
-  });
+  const [ads, catalog, adSetRows] = await Promise.all([
+    prisma.ad.findMany({
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        authenticity: true,
+      },
+    }),
+    loadMatcherCatalog(),
+    prisma.adSet.findMany({
+      select: {
+        adId: true,
+        legoSet: { select: { setNumber: true } },
+      },
+    }),
+  ]);
+
+  const setNumbersByAdId = new Map<string, string[]>();
+  for (const row of adSetRows) {
+    const list = setNumbersByAdId.get(row.adId) ?? [];
+    list.push(row.legoSet.setNumber);
+    setNumbersByAdId.set(row.adId, list);
+  }
+
+  function resolveMatchedSets(
+    ad: { id: string; title: string; description: string },
+    matcherCatalog: MatcherCatalog
+  ): string[] {
+    const linked = setNumbersByAdId.get(ad.id);
+    if (linked && linked.length > 0) {
+      return linked;
+    }
+    return matchedSetNumbersFromText(
+      ad.title,
+      ad.description,
+      matcherCatalog
+    );
+  }
 
   const beforeCounts = countByAuthenticity(ads.map((ad) => ad.authenticity));
   printDistribution("Before re-authenticity:", beforeCounts);
@@ -98,7 +135,11 @@ async function main() {
   let unchanged = 0;
 
   for (const ad of ads) {
-    const next = classifyAuthenticity(ad);
+    const listingKind = classifyListingKind(ad);
+    const next = classifyAuthenticity(ad, {
+      matchedSetNumbers: resolveMatchedSets(ad, catalog),
+      listingKind,
+    });
     const prev = ad.authenticity;
 
     if (next === prev) {

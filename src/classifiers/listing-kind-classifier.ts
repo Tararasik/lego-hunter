@@ -21,7 +21,7 @@ const LISTING_KIND_RULES: ListingKindRule[] = [
   {
     kind: "INSTRUCTIONS_ONLY",
     pattern:
-      /(?:тільки|лише)\s+інструкці|інструкці[яюї]\s+від|одн[аи]\s+інструкці/iu,
+      /(?:тільки|лише)\s+інструкці|інструкці[яюї]\s+(?:від|до)|одн[аи]\s+інструкці/iu,
   },
   {
     kind: "ACCESSORY",

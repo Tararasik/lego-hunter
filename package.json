@@ -15,6 +15,7 @@
     "import:rebrickable": "tsx src/importers/rebrickable.ts",
     "reauthenticity": "tsx src/scripts/reauthenticity.ts",
     "relisting-kind": "tsx src/scripts/relisting-kind.ts",
+    "replica-flood-report": "tsx src/scripts/replica-flood-report.ts",
     "rematch": "tsx src/scripts/rematch.ts",
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",

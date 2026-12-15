@@ -159,22 +159,29 @@ export function matchSetsWithMethods(
 ): SetMatch[] {
   const raw = `${title} ${description}`;
   const methods = new Map<string, SetMatchMethod>();
+  const setNumberCandidates = extractSetNumberCandidates(raw);
+  /** Title cites a set id (e.g. 42222) — do not map a different set via alias/name. */
+  const citesExplicitSetNumber = setNumberCandidates.length > 0;
 
   for (const setNumber of matchBySetNumbers(raw, catalog)) {
     assignMethod(methods, setNumber, "SET_NUMBER");
   }
 
-  if (!shouldSkipBroadMatching(title, description)) {
+  const hasCatalogSetNumber = [...methods.values()].includes("SET_NUMBER");
+
+  if (!shouldSkipBroadMatching(title, description) && !citesExplicitSetNumber) {
     for (const setNumber of matchByAliases(raw, catalog)) {
       assignMethod(methods, setNumber, "ALIAS");
     }
+  }
 
-    const hasSetNumberMatch = [...methods.values()].includes("SET_NUMBER");
-
-    if (!hasSetNumberMatch) {
-      for (const setNumber of matchByCatalogName(raw, setsForName, catalog)) {
-        assignMethod(methods, setNumber, "NAME");
-      }
+  if (
+    !shouldSkipBroadMatching(title, description) &&
+    !hasCatalogSetNumber &&
+    !citesExplicitSetNumber
+  ) {
+    for (const setNumber of matchByCatalogName(raw, setsForName, catalog)) {
+      assignMethod(methods, setNumber, "NAME");
     }
   }
 

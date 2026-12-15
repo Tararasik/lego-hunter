@@ -44,4 +44,5 @@ railway run --service web npm run import:rebrickable
 | `npm run sync:incremental:uk` | New ads, `лего технік` |
 | `npm run reauthenticity` | Re-apply authenticity classifier to DB |
 | `npm run relisting-kind` | Re-apply listing-kind classifier (accessory, box, parts, lot, …) |
+| `npm run replica-flood-report` | List sets with high REPLICA share (tune strict supercar set list) |
 | `npm run rematch` | Re-link ads to sets |
