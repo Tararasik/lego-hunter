@@ -1,29 +1,17 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { BestValueKitJson, PopularSetJson } from "../api-types.js";
-import {
-  formatPopularLinkCounts,
-  formatUah,
-  formatVsMedianPercent,
-} from "../format.js";
+import type { BestValueKitJson } from "../api-types.js";
+import { formatUah, formatVsMedianPercent } from "../format.js";
 
 export function HomePage() {
   const navigate = useNavigate();
   const [setNumber, setSetNumber] = useState("");
-  const [popular, setPopular] = useState<PopularSetJson[]>([]);
   const [bestValue, setBestValue] = useState<BestValueKitJson[]>([]);
   const [bestValueMeta, setBestValueMeta] = useState<{
     activeDays: number;
     minPctBelowMedian: number;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/sets/popular")
-      .then((res) => res.json())
-      .then((data: { sets: PopularSetJson[] }) => setPopular(data.sets ?? []))
-      .catch(() => setPopular([]));
-  }, []);
 
   useEffect(() => {
     fetch("/api/kits/best-value")
@@ -82,45 +70,6 @@ export function HomePage() {
         </div>
         {error ? <p className="error">{error}</p> : null}
       </form>
-
-      {popular.length > 0 ? (
-        <section className="popular">
-          <h2>Popular for hunting</h2>
-          <p className="muted popular-note">
-            Ranked by non-replica listings; sets flooded with compat shops rank
-            lower even when total volume is high.
-          </p>
-          <ul className="popular-grid">
-            {popular.map((set) => (
-              <li key={set.setNumber}>
-                <Link
-                  to={`/sets/${set.setNumber}?days=7`}
-                  className="popular-card"
-                >
-                  {set.imageUrl ? (
-                    <img
-                      className="popular-thumb"
-                      src={set.imageUrl}
-                      alt=""
-                    />
-                  ) : (
-                    <div className="img-placeholder popular-thumb" />
-                  )}
-                  <span className="popular-title">
-                    <strong>{set.setNumber}</strong>
-                    {set.nameEn ? (
-                      <span className="popular-name">{set.nameEn}</span>
-                    ) : null}
-                  </span>
-                  <span className="muted popular-links" title="First number excludes replica-tagged ads">
-                    {formatPopularLinkCounts(set)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
 
       {bestValue.length > 0 ? (
         <section className="popular best-value">
