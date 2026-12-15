@@ -1,9 +1,4 @@
-import type {
-  AdAuthenticity,
-  AdCondition,
-  AdListingKind,
-  AdSource,
-} from "../generated/prisma/client.js";
+import type { AdCondition, AdSource } from "../generated/prisma/client.js";
 
 export type SearchScope = {
   query: string;
@@ -17,9 +12,7 @@ export type NormalizedListing = {
   price: number | null;
   publishedAt: Date | null;
   updatedAt: Date | null;
-  authenticity: AdAuthenticity;
   condition: AdCondition;
-  listingKind: AdListingKind;
 };
 
 export type ListingSource = {

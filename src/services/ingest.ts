@@ -5,6 +5,7 @@ import {
   type MatcherCatalog,
 } from "./ad-set-links.js";
 import { prisma } from "../db/prisma.js";
+import { classifyAdFields } from "../classifiers/classify-ad.js";
 import type {
   ListingSource,
   NormalizedListing,
@@ -66,6 +67,11 @@ async function upsertListing(
     select: { id: true, price: true },
   });
 
+  const { authenticity, listingKind } = classifyAdFields(
+    { title: listing.title, description: listing.description },
+    catalog
+  );
+
   const adFields = {
     title: listing.title,
     description: listing.description,
@@ -73,9 +79,9 @@ async function upsertListing(
     price: listing.price,
     publishedAt: listing.publishedAt,
     updatedAt: listing.updatedAt,
-    authenticity: listing.authenticity,
+    authenticity,
     condition: listing.condition,
-    listingKind: listing.listingKind,
+    listingKind,
     lastSeenAt: now,
   };
 
