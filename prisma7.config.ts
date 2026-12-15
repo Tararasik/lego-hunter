@@ -1,28 +1,8 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
+import { postgresConnectionString } from "./src/db/postgres-connection-string.js";
 
-const {
-  PGUSER,
-  PGPASSWORD,
-  RAILWAY_TCP_PROXY_DOMAIN,
-  RAILWAY_TCP_PROXY_PORT,
-  PGDATABASE,
-} = process.env;
-
-if (
-  !PGUSER ||
-  !PGPASSWORD ||
-  !RAILWAY_TCP_PROXY_DOMAIN ||
-  !RAILWAY_TCP_PROXY_PORT ||
-  !PGDATABASE
-) {
-  throw new Error("Missing PostgreSQL environment variables");
-}
-
-const databaseUrl =
-  `postgresql://${encodeURIComponent(PGUSER)}:${encodeURIComponent(
-    PGPASSWORD
-  )}` + `@${RAILWAY_TCP_PROXY_DOMAIN}:${RAILWAY_TCP_PROXY_PORT}/${PGDATABASE}`;
+const databaseUrl = postgresConnectionString({ allowPlaceholder: true });
 
 export default defineConfig({
   schema: "prisma/schema.prisma",

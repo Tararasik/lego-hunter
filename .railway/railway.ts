@@ -5,11 +5,12 @@ const repo = github("Tararasik/lego-hunter");
 /** Matches `src/db/prisma.ts` and `prisma7.config.ts` (Railway Postgres references). */
 function databaseEnv(db: ReturnType<typeof postgres>) {
   return {
+    DATABASE_URL: db.env.DATABASE_URL,
     PGUSER: db.env.PGUSER,
     PGPASSWORD: db.env.PGPASSWORD,
     PGDATABASE: db.env.PGDATABASE,
-    RAILWAY_TCP_PROXY_DOMAIN: db.env.RAILWAY_TCP_PROXY_DOMAIN,
-    RAILWAY_TCP_PROXY_PORT: db.env.RAILWAY_TCP_PROXY_PORT,
+    PGHOST: db.env.PGHOST,
+    PGPORT: db.env.PGPORT,
   };
 }
 
