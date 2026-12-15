@@ -75,6 +75,7 @@ async function upsertListing(
     updatedAt: listing.updatedAt,
     authenticity: listing.authenticity,
     condition: listing.condition,
+    listingKind: listing.listingKind,
     lastSeenAt: now,
   };
 

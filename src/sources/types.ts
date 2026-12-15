@@ -1,6 +1,7 @@
 import type {
   AdAuthenticity,
   AdCondition,
+  AdListingKind,
   AdSource,
 } from "../generated/prisma/client.js";
 
@@ -18,6 +19,7 @@ export type NormalizedListing = {
   updatedAt: Date | null;
   authenticity: AdAuthenticity;
   condition: AdCondition;
+  listingKind: AdListingKind;
 };
 
 export type ListingSource = {

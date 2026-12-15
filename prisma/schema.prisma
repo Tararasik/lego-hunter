@@ -28,6 +28,17 @@ enum AdCondition {
   UNKNOWN
 }
 
+enum AdListingKind {
+  UNKNOWN
+  FULL_KIT
+  ACCESSORY
+  BOX_ONLY
+  INSTRUCTIONS_ONLY
+  PART
+  PARTS_BY_WEIGHT
+  LOT
+}
+
 enum SetMatchMethod {
   SET_NUMBER
   ALIAS
@@ -48,6 +59,7 @@ model Ad {
   lastSeenAt   DateTime       @default(now())
   authenticity AdAuthenticity @default(UNKNOWN)
   condition    AdCondition    @default(UNKNOWN)
+  listingKind  AdListingKind  @default(FULL_KIT)
 
   adSets        AdSet[]
   priceChanges  AdPriceChange[]

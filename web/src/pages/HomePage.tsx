@@ -4,7 +4,7 @@ import type { BestValueKitJson, PopularSetJson } from "../api-types.js";
 import {
   formatPopularLinkCounts,
   formatUah,
-  formatVsMedian,
+  formatVsMedianPercent,
 } from "../format.js";
 
 export function HomePage() {
@@ -127,7 +127,7 @@ export function HomePage() {
           <h2>Best value kits</h2>
           <p className="muted popular-note">
             {bestValueMeta
-              ? `Single-set listings at least ${bestValueMeta.minPctBelowMedian}% under the ${bestValueMeta.activeDays}-day median; difference vs median in ₴ (original + unknown, 3+ comps).`
+              ? `Single-set listings at least ${bestValueMeta.minPctBelowMedian}% under the ${bestValueMeta.activeDays}-day median; % vs median (original + unknown, 3+ comps).`
               : "Listings well below their set median."}
           </p>
           <ul className="popular-grid">
@@ -165,7 +165,7 @@ export function HomePage() {
                       className="deal value-vs-median"
                       title="Compared to set median"
                     >
-                      {formatVsMedian(kit.price, kit.median)}
+                      {formatVsMedianPercent(kit.price, kit.median)}
                     </span>
                   </p>
                   <a

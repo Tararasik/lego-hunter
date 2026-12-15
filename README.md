@@ -43,4 +43,5 @@ railway run --service web npm run import:rebrickable
 | `npm run sync:incremental` | New ads, default query |
 | `npm run sync:incremental:uk` | New ads, `лего технік` |
 | `npm run reauthenticity` | Re-apply authenticity classifier to DB |
+| `npm run relisting-kind` | Re-apply listing-kind classifier (accessory, box, parts, lot, …) |
 | `npm run rematch` | Re-link ads to sets |

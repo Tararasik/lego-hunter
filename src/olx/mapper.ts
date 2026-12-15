@@ -1,6 +1,7 @@
 import type { OlxAd } from "./types.js";
 import { classifyAuthenticity } from "../classifiers/authenticity-classifier.js";
 import { classifyCondition } from "../classifiers/condition-classifier.js";
+import { classifyListingKind } from "../classifiers/listing-kind-classifier.js";
 
 export function mapOlxAd(ad: OlxAd) {
   const priceParam = ad.params?.find((param) => param.key === "price");
@@ -17,5 +18,6 @@ export function mapOlxAd(ad: OlxAd) {
       ad.params?.find((param) => param.key === "state")?.value?.key
     ),
     authenticity: classifyAuthenticity(ad),
+    listingKind: classifyListingKind(ad),
   };
 }

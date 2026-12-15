@@ -1,9 +1,10 @@
 import type {
   AdAuthenticity,
   AdCondition,
+  AdListingKind,
   SetMatchMethod,
 } from "../generated/prisma/client.js";
-import { isIncompleteKitListing } from "../classifiers/hunter-listing.js";
+import { isCompEligibleListingKind } from "../classifiers/comp-eligibility.js";
 import { prisma } from "../db/prisma.js";
 
 export const MIN_COMPS_FOR_CONFIDENCE = 3;
@@ -52,6 +53,7 @@ export type LiveMarketListing = {
   url: string;
   condition: AdCondition;
   authenticity: AdAuthenticity;
+  listingKind: AdListingKind;
   matchMethod: SetMatchMethod;
   lastSeenAt: Date;
   setLinkCount: number;
@@ -176,7 +178,7 @@ function pricesForMedian(
   for (const row of listings) {
     if (row.price == null) continue;
     if (singleSetOnlyForMedian && row.isBundle) continue;
-    if (isIncompleteKitListing({ title: row.title })) continue;
+    if (!isCompEligibleListingKind(row.listingKind)) continue;
     prices.push(row.price);
   }
 
@@ -332,6 +334,7 @@ export async function getLiveMarket(
             price: true,
             condition: true,
             authenticity: true,
+            listingKind: true,
             lastSeenAt: true,
             _count: { select: { adSets: true } },
           },
@@ -364,6 +367,7 @@ export async function getLiveMarket(
       url: link.ad.url,
       condition: link.ad.condition,
       authenticity: link.ad.authenticity,
+      listingKind: link.ad.listingKind,
       matchMethod: link.matchMethod,
       lastSeenAt: link.ad.lastSeenAt,
       setLinkCount,
@@ -395,7 +399,7 @@ export async function getLiveMarket(
       median != null &&
       confidence === "ok" &&
       (!singleSetOnlyForMedian || !row.isBundle) &&
-      !isIncompleteKitListing({ title: row.title })
+      isCompEligibleListingKind(row.listingKind)
     ) {
       row.pctBelowMedian = pctBelowMedian(row.price, median);
     }

@@ -34,6 +34,7 @@ export type LiveMarketSnapshotJson = {
     url: string;
     condition: string;
     authenticity: string;
+    listingKind: string;
     matchMethod: string;
     lastSeenAt: string;
     setLinkCount: number;

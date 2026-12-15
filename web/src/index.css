@@ -434,6 +434,13 @@ button {
   border-color: #d9a83e;
 }
 
+.badge-kind {
+  font-size: 0.7rem;
+  color: #3d2a14;
+  background: #f5dcc0;
+  border-color: #e0c4a0;
+}
+
 
 .breadcrumb {
   margin-top: 0;

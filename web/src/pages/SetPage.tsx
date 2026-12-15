@@ -3,11 +3,12 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { LiveMarketSnapshotJson } from "../api-types.js";
 import { FilterCheckboxes } from "../components/FilterCheckboxes.js";
 import { AuthenticityBadge } from "../components/AuthenticityBadge.js";
+import { ListingKindBadge } from "../components/ListingKindBadge.js";
 import {
   formatDate,
   formatPriceDrop,
   formatUah,
-  formatVsMedian,
+  formatVsMedianPercent,
 } from "../format.js";
 import {
   AUTH_VALUES,
@@ -239,6 +240,7 @@ export function SetPage() {
                 <th>vs median</th>
                 <th>Cond.</th>
                 <th>Auth.</th>
+                <th>Kind</th>
                 <th>Match</th>
                 <th>Title</th>
                 <th>Seen</th>
@@ -262,11 +264,14 @@ export function SetPage() {
                     )}
                   </td>
                   <td className="num deal">
-                    {formatVsMedian(row.price, summary.median)}
+                    {formatVsMedianPercent(row.price, summary.median)}
                   </td>
                   <td>{row.condition}</td>
                   <td>
                     <AuthenticityBadge value={row.authenticity} />
+                  </td>
+                  <td>
+                    <ListingKindBadge value={row.listingKind} />
                   </td>
                   <td>
                     <span className="badge">{row.matchMethod}</span>

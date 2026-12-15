@@ -14,6 +14,7 @@
     "start:web": "npm run start",
     "import:rebrickable": "tsx src/importers/rebrickable.ts",
     "reauthenticity": "tsx src/scripts/reauthenticity.ts",
+    "relisting-kind": "tsx src/scripts/relisting-kind.ts",
     "rematch": "tsx src/scripts/rematch.ts",
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
