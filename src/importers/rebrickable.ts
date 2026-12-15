@@ -61,7 +61,7 @@ async function main() {
 
   const batchSize = 20;
 
-  await prisma.legoSet.deleteMany();
+  // Upsert only — do not deleteAll: OLX sync links ads via AdSet → LegoSet.
 
   for (let i = 0; i < technicSets.length; i += batchSize) {
     const batch = technicSets.slice(i, i + batchSize);
@@ -95,8 +95,15 @@ async function main() {
 }
 
 main()
-  .catch((error) => {
-    console.error("Import failed:", error);
+  .catch((error: unknown) => {
+    console.error("Import failed:");
+    if (error && typeof error === "object" && "code" in error) {
+      const e = error as { code?: string; message?: string };
+      console.error(`  code: ${e.code ?? "(none)"}`);
+      console.error(`  message: ${e.message ?? String(error)}`);
+    } else {
+      console.error(error);
+    }
     process.exitCode = 1;
   })
   .finally(async () => {
