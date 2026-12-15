@@ -10,6 +10,20 @@ export function formatPctBelow(pct: number | null): string {
   return "median";
 }
 
+/** Listing price minus set median: − = cheaper, + = more expensive. */
+export function formatVsMedian(
+  price: number | null,
+  median: number | null
+): string {
+  if (price == null || median == null) return "—";
+  const savings = median - price;
+  if (savings > 0) return `−${savings.toLocaleString("uk-UA")} ₴`;
+  if (savings < 0) {
+    return `+${Math.abs(savings).toLocaleString("uk-UA")} ₴`;
+  }
+  return "at median";
+}
+
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("uk-UA");
 }

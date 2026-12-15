@@ -2,9 +2,9 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { BestValueKitJson, PopularSetJson } from "../api-types.js";
 import {
-  formatPctBelow,
   formatPopularLinkCounts,
   formatUah,
+  formatVsMedian,
 } from "../format.js";
 
 export function HomePage() {
@@ -127,7 +127,7 @@ export function HomePage() {
           <h2>Best value kits</h2>
           <p className="muted popular-note">
             {bestValueMeta
-              ? `Single-set listings at least ${bestValueMeta.minPctBelowMedian}% below the ${bestValueMeta.activeDays}-day median (original + unknown, 3+ comps).`
+              ? `Single-set listings at least ${bestValueMeta.minPctBelowMedian}% under the ${bestValueMeta.activeDays}-day median; difference vs median in ₴ (original + unknown, 3+ comps).`
               : "Listings well below their set median."}
           </p>
           <ul className="popular-grid">
@@ -161,8 +161,11 @@ export function HomePage() {
                     <span className="muted value-median">
                       median {formatUah(kit.median)}
                     </span>
-                    <span className="deal value-pct">
-                      {formatPctBelow(kit.pctBelowMedian)}
+                    <span
+                      className="deal value-vs-median"
+                      title="Compared to set median"
+                    >
+                      {formatVsMedian(kit.price, kit.median)}
                     </span>
                   </p>
                   <a

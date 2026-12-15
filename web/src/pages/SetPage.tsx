@@ -5,9 +5,9 @@ import { FilterCheckboxes } from "../components/FilterCheckboxes.js";
 import { AuthenticityBadge } from "../components/AuthenticityBadge.js";
 import {
   formatDate,
-  formatPctBelow,
   formatPriceDrop,
   formatUah,
+  formatVsMedian,
 } from "../format.js";
 import {
   AUTH_VALUES,
@@ -261,7 +261,9 @@ export function SetPage() {
                       <span className="muted">—</span>
                     )}
                   </td>
-                  <td className="num deal">{formatPctBelow(row.pctBelowMedian)}</td>
+                  <td className="num deal">
+                    {formatVsMedian(row.price, summary.median)}
+                  </td>
                   <td>{row.condition}</td>
                   <td>
                     <AuthenticityBadge value={row.authenticity} />
