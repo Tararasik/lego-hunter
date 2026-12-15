@@ -14,11 +14,8 @@ function databaseEnv(db: ReturnType<typeof postgres>) {
   };
 }
 
-/**
- * Free plan: up to 3 services per project — keep postgres + web only.
- * Run OLX sync manually: railway run --service web npm run sync:full
- * Upgrade + restore crons in git history when ready.
- */
+const cronBuild = "npm ci && npx prisma generate";
+
 export default defineRailway(() => {
   const db = postgres("postgres");
 
@@ -30,7 +27,18 @@ export default defineRailway(() => {
     env: databaseEnv(db),
   });
 
+  const syncFull = service("sync-full", {
+    source: repo,
+    build: cronBuild,
+    start: "npm run sync:full",
+    deploy: {
+      cronSchedule: "0 5 * * *",
+      restartPolicyType: "NEVER",
+    },
+    env: databaseEnv(db),
+  });
+
   return project("lego-tracker", {
-    resources: [db, web],
+    resources: [db, web, syncFull],
   });
 });

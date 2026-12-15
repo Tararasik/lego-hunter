@@ -15,17 +15,18 @@ Requires Postgres env vars expected by `src/db/prisma.ts` (see Railway link belo
 
 ## Railway
 
-**Free plan:** IaC provisions **postgres** + **web** only (2 services). See [`.railway/README.md`](.railway/README.md) for `railway link`, `railway config plan`, and `railway config apply`.
+**Railway:** IaC provisions **postgres** + **web** + **sync-full** (3 services — Free limit). See [`.railway/README.md`](.railway/README.md) for `railway link`, `railway config plan`, and `railway config apply`.
 
 | Service | Role |
 |---------|------|
 | **postgres** | Database |
 | **web** | API + UI (`npm start`, migrate on pre-deploy) |
+| **sync-full** | Daily OLX harvest (`0 5 * * *` UTC), no public domain |
 
-OLX sync on Free (no cron services): from repo root with `railway link`:
+Manual sync if needed:
 
 ```bash
-railway run --service web npm run sync:full
+railway run --service sync-full npm run sync:full
 ```
 
 One-off after deploy:
@@ -33,8 +34,6 @@ One-off after deploy:
 ```bash
 railway run --service web npm run import:rebrickable
 ```
-
-Add dedicated cron services in `.railway/railway.ts` after upgrading to Hobby.
 
 ## Useful scripts
 

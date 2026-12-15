@@ -1,6 +1,6 @@
 # Railway Infrastructure as Code
 
-This folder defines the **lego-tracker** Railway project on the Free tier: **postgres** + **web** only (max 3 services per project). OLX sync is run manually via `railway run`.
+This folder defines the **lego-tracker** Railway project: **postgres**, **web**, and **sync-full** cron (3 services — Free tier max).
 
 ## Prerequisites
 
