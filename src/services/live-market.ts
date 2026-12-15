@@ -3,6 +3,7 @@ import type {
   AdCondition,
   SetMatchMethod,
 } from "../generated/prisma/client.js";
+import { isIncompleteKitListing } from "../classifiers/hunter-listing.js";
 import { prisma } from "../db/prisma.js";
 
 export const MIN_COMPS_FOR_CONFIDENCE = 3;
@@ -175,6 +176,7 @@ function pricesForMedian(
   for (const row of listings) {
     if (row.price == null) continue;
     if (singleSetOnlyForMedian && row.isBundle) continue;
+    if (isIncompleteKitListing({ title: row.title })) continue;
     prices.push(row.price);
   }
 
@@ -392,7 +394,8 @@ export async function getLiveMarket(
       row.price != null &&
       median != null &&
       confidence === "ok" &&
-      (!singleSetOnlyForMedian || !row.isBundle)
+      (!singleSetOnlyForMedian || !row.isBundle) &&
+      !isIncompleteKitListing({ title: row.title })
     ) {
       row.pctBelowMedian = pctBelowMedian(row.price, median);
     }

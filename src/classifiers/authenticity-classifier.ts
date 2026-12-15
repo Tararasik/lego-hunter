@@ -58,6 +58,7 @@ const compatTitleWithBangPatterns: RegExp[] = [
   /у\s+коробц[іи]/iu,
   /в\s+коробц[іи]/iu,
   /в\s+наявност[іи]/iu,
+  /кращ[аої]\s+цін[аиії]/iu,
 ];
 
 function compatShopReplicaSignals(title: string, fullText: string): boolean {

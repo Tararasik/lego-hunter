@@ -3,6 +3,7 @@ import type {
   AdCondition,
 } from "../generated/prisma/client.js";
 import { prisma } from "../db/prisma.js";
+import { INCOMPLETE_KIT_TITLE_PG_REGEX } from "../classifiers/hunter-listing.js";
 import {
   DEFAULT_ACTIVE_DAYS,
   LISTING_STALE_AFTER_DAYS,
@@ -93,6 +94,7 @@ export async function getBestValueKits(
       WHERE a."lastSeenAt" >= ${activeSince}
         AND a.authenticity IN ('ORIGINAL', 'UNKNOWN')
         AND a.price IS NOT NULL
+        AND a.title !~* ${INCOMPLETE_KIT_TITLE_PG_REGEX}
     ),
     single_set AS (
       SELECT * FROM ad_links WHERE set_link_count = 1
