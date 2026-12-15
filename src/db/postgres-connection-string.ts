@@ -83,6 +83,9 @@ export function postgresConnectionString(options?: {
         ? urlViaTcpProxy(PGUSER, PGPASSWORD, PGDATABASE)
         : null;
     if (proxied) return proxied;
+    if (options?.allowPlaceholder) {
+      return BUILD_PLACEHOLDER;
+    }
   }
 
   let host = PGHOST ?? process.env.RAILWAY_TCP_PROXY_DOMAIN;
@@ -107,6 +110,9 @@ export function postgresConnectionString(options?: {
     ) {
       const proxied = urlViaTcpProxy(PGUSER, PGPASSWORD, PGDATABASE);
       if (proxied) return proxied;
+      if (options?.allowPlaceholder) {
+        return BUILD_PLACEHOLDER;
+      }
       throw new Error(
         "Cannot use postgres.railway.internal from your machine. Add RAILWAY_TCP_PROXY_DOMAIN and RAILWAY_TCP_PROXY_PORT to .env (Railway Postgres → Connect), or run the command in a Railway service shell after deploy."
       );
@@ -115,6 +121,13 @@ export function postgresConnectionString(options?: {
   }
 
   if (validDirect) {
+    if (
+      direct!.includes(".railway.internal") &&
+      !canUsePrivateRailwayNetwork() &&
+      options?.allowPlaceholder
+    ) {
+      return BUILD_PLACEHOLDER;
+    }
     return direct!;
   }
 
