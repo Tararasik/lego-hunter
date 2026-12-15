@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { prisma } from "../db/prisma.js";
+import { getBestValueKits } from "../services/best-value-kits.js";
 import { getLiveMarket } from "../services/live-market.js";
 import {
   MarketQueryError,
@@ -112,6 +113,29 @@ async function handleApi(
       .filter((row): row is NonNullable<typeof row> => row != null);
 
     sendJson(res, 200, { sets: popular });
+    return;
+  }
+
+  if (pathname === "/api/kits/best-value") {
+    const daysRaw = searchParams.get("days");
+    let activeSince: Date | undefined;
+
+    if (daysRaw != null && daysRaw !== "") {
+      const days = Number(daysRaw);
+      if (!Number.isFinite(days) || days < 1) {
+        sendJson(res, 400, { error: 'Query "days" must be a positive number' });
+        return;
+      }
+      activeSince = new Date();
+      activeSince.setDate(activeSince.getDate() - days);
+    }
+
+    const result = await getBestValueKits({ activeSince });
+    sendJson(res, 200, {
+      activeDays: result.activeDays,
+      minPctBelowMedian: result.minPctBelowMedian,
+      kits: result.kits,
+    });
     return;
   }
 

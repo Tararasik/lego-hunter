@@ -118,7 +118,7 @@ function activeSinceFromOptions(options: LiveMarketOptions): Date {
   return since;
 }
 
-function activeDaysBetween(since: Date, now = new Date()): number {
+export function activeDaysBetween(since: Date, now = new Date()): number {
   const ms = now.getTime() - since.getTime();
   return Math.max(1, Math.round(ms / (24 * 60 * 60 * 1000)));
 }
@@ -182,7 +182,7 @@ function pricesForMedian(
   return prices;
 }
 
-function listingStaleCutoff(now = new Date()): Date {
+export function listingStaleCutoff(now = new Date()): Date {
   const cutoff = new Date(now);
   cutoff.setDate(cutoff.getDate() - LISTING_STALE_AFTER_DAYS);
   return cutoff;

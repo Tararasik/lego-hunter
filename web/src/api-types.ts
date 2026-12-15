@@ -43,6 +43,20 @@ export type LiveMarketSnapshotJson = {
   }>;
 };
 
+export type BestValueKitJson = {
+  setNumber: string;
+  nameEn: string | null;
+  imageUrl: string | null;
+  adId: string;
+  price: number;
+  median: number;
+  pctBelowMedian: number;
+  title: string;
+  url: string;
+  authenticity: string;
+  condition: string;
+};
+
 export type PopularSetJson = {
   setNumber: string;
   nameEn: string | null;

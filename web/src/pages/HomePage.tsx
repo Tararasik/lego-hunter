@@ -1,12 +1,21 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { PopularSetJson } from "../api-types.js";
-import { formatPopularLinkCounts } from "../format.js";
+import type { BestValueKitJson, PopularSetJson } from "../api-types.js";
+import {
+  formatPctBelow,
+  formatPopularLinkCounts,
+  formatUah,
+} from "../format.js";
 
 export function HomePage() {
   const navigate = useNavigate();
   const [setNumber, setSetNumber] = useState("");
   const [popular, setPopular] = useState<PopularSetJson[]>([]);
+  const [bestValue, setBestValue] = useState<BestValueKitJson[]>([]);
+  const [bestValueMeta, setBestValueMeta] = useState<{
+    activeDays: number;
+    minPctBelowMedian: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -14,6 +23,30 @@ export function HomePage() {
       .then((res) => res.json())
       .then((data: { sets: PopularSetJson[] }) => setPopular(data.sets ?? []))
       .catch(() => setPopular([]));
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/kits/best-value")
+      .then((res) => res.json())
+      .then(
+        (data: {
+          kits: BestValueKitJson[];
+          activeDays: number;
+          minPctBelowMedian: number;
+        }) => {
+          setBestValue(data.kits ?? []);
+          if (data.activeDays != null && data.minPctBelowMedian != null) {
+            setBestValueMeta({
+              activeDays: data.activeDays,
+              minPctBelowMedian: data.minPctBelowMedian,
+            });
+          }
+        }
+      )
+      .catch(() => {
+        setBestValue([]);
+        setBestValueMeta(null);
+      });
   }, []);
 
   function onSubmit(event: FormEvent) {
@@ -83,6 +116,64 @@ export function HomePage() {
                     {formatPopularLinkCounts(set)}
                   </span>
                 </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {bestValue.length > 0 ? (
+        <section className="popular best-value">
+          <h2>Best value kits</h2>
+          <p className="muted popular-note">
+            {bestValueMeta
+              ? `Single-set listings at least ${bestValueMeta.minPctBelowMedian}% below the ${bestValueMeta.activeDays}-day median (original + unknown, 3+ comps).`
+              : "Listings well below their set median."}
+          </p>
+          <ul className="popular-grid">
+            {bestValue.map((kit) => (
+              <li key={kit.adId}>
+                <div className="popular-card value-card">
+                  <Link
+                    to={`/sets/${kit.setNumber}?days=7&sort=deal`}
+                    className="value-card-set"
+                  >
+                    {kit.imageUrl ? (
+                      <img
+                        className="popular-thumb"
+                        src={kit.imageUrl}
+                        alt=""
+                      />
+                    ) : (
+                      <div className="img-placeholder popular-thumb" />
+                    )}
+                    <span className="popular-title">
+                      <strong>{kit.setNumber}</strong>
+                      {kit.nameEn ? (
+                        <span className="popular-name">{kit.nameEn}</span>
+                      ) : null}
+                    </span>
+                  </Link>
+                  <p className="value-prices">
+                    <span className="deal value-price">
+                      {formatUah(kit.price)}
+                    </span>
+                    <span className="muted value-median">
+                      median {formatUah(kit.median)}
+                    </span>
+                    <span className="deal value-pct">
+                      {formatPctBelow(kit.pctBelowMedian)}
+                    </span>
+                  </p>
+                  <a
+                    href={kit.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="value-listing-title"
+                  >
+                    {kit.title}
+                  </a>
+                </div>
               </li>
             ))}
           </ul>
