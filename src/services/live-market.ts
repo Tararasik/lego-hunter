@@ -7,6 +7,8 @@ import { prisma } from "../db/prisma.js";
 
 export const MIN_COMPS_FOR_CONFIDENCE = 3;
 export const DEFAULT_ACTIVE_DAYS = 7;
+/** Within the active window, listings not seen this recently sort last (full-sync signal). */
+export const LISTING_STALE_AFTER_DAYS = 3;
 
 export const ALL_AUTHENTICITY: readonly AdAuthenticity[] = [
   "ORIGINAL",
@@ -53,6 +55,10 @@ export type LiveMarketListing = {
   lastSeenAt: Date;
   setLinkCount: number;
   isBundle: boolean;
+  /** Not seen on OLX in the latest full-sync window (still inside active days filter). */
+  isStale: boolean;
+  /** Last recorded drop vs previous price observation (ingest), if any. */
+  priceDropUah: number | null;
 };
 
 export type LiveMarketSnapshot = {
@@ -76,6 +82,10 @@ export type LiveMarketSnapshot = {
     median: number | null;
     min: number | null;
     confidence: LiveMarketConfidence;
+    /** All matched ads in the active window (any authenticity). */
+    totalActiveLinks: number;
+    /** REPLICA-tagged ads in the active window. */
+    replicaActiveLinks: number;
   };
   sort: LiveMarketSort;
   listings: LiveMarketListing[];
@@ -172,6 +182,16 @@ function pricesForMedian(
   return prices;
 }
 
+function listingStaleCutoff(now = new Date()): Date {
+  const cutoff = new Date(now);
+  cutoff.setDate(cutoff.getDate() - LISTING_STALE_AFTER_DAYS);
+  return cutoff;
+}
+
+function staleSortKey(row: LiveMarketListing): number {
+  return row.isStale ? 1 : 0;
+}
+
 function sortListings(
   listings: LiveMarketListing[],
   sort: LiveMarketSort,
@@ -182,6 +202,9 @@ function sortListings(
 
   if (sort === "deal_desc" && confidence === "ok" && median != null) {
     rows.sort((a, b) => {
+      const staleDiff = staleSortKey(a) - staleSortKey(b);
+      if (staleDiff !== 0) return staleDiff;
+
       const aPct = a.pctBelowMedian ?? -Infinity;
       const bPct = b.pctBelowMedian ?? -Infinity;
       if (bPct !== aPct) return bPct - aPct;
@@ -191,6 +214,9 @@ function sortListings(
   }
 
   rows.sort((a, b) => {
+    const staleDiff = staleSortKey(a) - staleSortKey(b);
+    if (staleDiff !== 0) return staleDiff;
+
     const ap = a.price ?? Infinity;
     const bp = b.price ?? Infinity;
     if (ap !== bp) return ap - bp;
@@ -198,6 +224,53 @@ function sortListings(
   });
 
   return rows;
+}
+
+async function loadRecentPriceDrops(
+  listings: Pick<LiveMarketListing, "adId" | "price">[]
+): Promise<Map<string, number>> {
+  const adIds = listings.map((row) => row.adId);
+  if (adIds.length === 0) {
+    return new Map();
+  }
+
+  const changes = await prisma.adPriceChange.findMany({
+    where: { adId: { in: adIds } },
+    orderBy: { observedAt: "desc" },
+    select: { adId: true, price: true },
+  });
+
+  const lastTwoPricesByAd = new Map<string, number[]>();
+
+  for (const change of changes) {
+    if (change.price == null) continue;
+
+    const prices = lastTwoPricesByAd.get(change.adId);
+    if (!prices) {
+      lastTwoPricesByAd.set(change.adId, [change.price]);
+      continue;
+    }
+
+    if (prices.length < 2) {
+      prices.push(change.price);
+    }
+  }
+
+  const drops = new Map<string, number>();
+
+  for (const row of listings) {
+    if (row.price == null) continue;
+
+    const prices = lastTwoPricesByAd.get(row.adId);
+    if (!prices || prices.length < 2) continue;
+
+    const [latest, previous] = prices;
+    if (latest === row.price && previous > latest) {
+      drops.set(row.adId, previous - latest);
+    }
+  }
+
+  return drops;
 }
 
 export async function getLiveMarket(
@@ -231,37 +304,53 @@ export async function getLiveMarket(
     );
   }
 
-  const links = await prisma.adSet.findMany({
-    where: {
-      legoSetId: legoSet.id,
-      ad: {
-        lastSeenAt: { gte: activeSince },
-        ...(authenticityPrisma
-          ? { authenticity: { in: [...authenticityPrisma] } }
-          : {}),
-        ...(conditionPrisma
-          ? { condition: { in: [...conditionPrisma] } }
-          : {}),
-      },
-    },
-    select: {
-      matchMethod: true,
-      ad: {
-        select: {
-          id: true,
-          title: true,
-          url: true,
-          price: true,
-          condition: true,
-          authenticity: true,
-          lastSeenAt: true,
-          _count: { select: { adSets: true } },
+  const activeAdWhere = { lastSeenAt: { gte: activeSince } };
+
+  const [links, totalActiveLinks, replicaActiveLinks] = await Promise.all([
+    prisma.adSet.findMany({
+      where: {
+        legoSetId: legoSet.id,
+        ad: {
+          ...activeAdWhere,
+          ...(authenticityPrisma
+            ? { authenticity: { in: [...authenticityPrisma] } }
+            : {}),
+          ...(conditionPrisma
+            ? { condition: { in: [...conditionPrisma] } }
+            : {}),
         },
       },
-    },
-  });
+      select: {
+        matchMethod: true,
+        ad: {
+          select: {
+            id: true,
+            title: true,
+            url: true,
+            price: true,
+            condition: true,
+            authenticity: true,
+            lastSeenAt: true,
+            _count: { select: { adSets: true } },
+          },
+        },
+      },
+    }),
+    prisma.adSet.count({
+      where: { legoSetId: legoSet.id, ad: activeAdWhere },
+    }),
+    prisma.adSet.count({
+      where: {
+        legoSetId: legoSet.id,
+        ad: { ...activeAdWhere, authenticity: "REPLICA" },
+      },
+    }),
+  ]);
 
-  const listings: LiveMarketListing[] = links.map((link) => {
+  const now = new Date();
+  const staleBefore = listingStaleCutoff(now);
+
+  const listingsBase = links.map((link) => {
     const setLinkCount = link.ad._count.adSets;
     const isBundle = setLinkCount > 1;
 
@@ -277,8 +366,17 @@ export async function getLiveMarket(
       lastSeenAt: link.ad.lastSeenAt,
       setLinkCount,
       isBundle,
+      isStale: link.ad.lastSeenAt < staleBefore,
+      priceDropUah: null as number | null,
     };
   });
+
+  const dropByAdId = await loadRecentPriceDrops(listingsBase);
+
+  const listings: LiveMarketListing[] = listingsBase.map((row) => ({
+    ...row,
+    priceDropUah: dropByAdId.get(row.adId) ?? null,
+  }));
 
   const medianPrices = pricesForMedian(listings, singleSetOnlyForMedian);
   const median = medianOfSorted(medianPrices);
@@ -321,6 +419,8 @@ export async function getLiveMarket(
       median,
       min,
       confidence,
+      totalActiveLinks,
+      replicaActiveLinks,
     },
     sort,
     listings: sortListings(listings, sort, confidence, median),

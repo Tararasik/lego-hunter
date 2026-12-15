@@ -3,7 +3,12 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { LiveMarketSnapshotJson } from "../api-types.js";
 import { FilterCheckboxes } from "../components/FilterCheckboxes.js";
 import { AuthenticityBadge } from "../components/AuthenticityBadge.js";
-import { formatDate, formatPctBelow, formatUah } from "../format.js";
+import {
+  formatDate,
+  formatPctBelow,
+  formatPriceDrop,
+  formatUah,
+} from "../format.js";
 import {
   AUTH_VALUES,
   authFromSearchParams,
@@ -104,6 +109,8 @@ export function SetPage() {
   const { set, filters, summary } = data;
   const title = set.nameEn ? `${set.setNumber} — ${set.nameEn}` : set.setNumber;
   const lowConfidence = summary.confidence === "low";
+  const hunterActiveLinks =
+    summary.totalActiveLinks - summary.replicaActiveLinks;
 
   return (
     <div className="set-page">
@@ -145,8 +152,23 @@ export function SetPage() {
           <span className="card-label">Priced listings</span>
           <span className="card-value">
             {summary.pricedListingCount}
-            <span className="card-sub"> / {summary.listingCount} total</span>
+            <span className="card-sub"> / {summary.listingCount} filtered</span>
           </span>
+        </div>
+        <div className="card">
+          <span className="card-label">Active index</span>
+          <span className="card-value">
+            {hunterActiveLinks}
+            <span className="card-sub">
+              {" "}
+              / {summary.totalActiveLinks} links
+            </span>
+          </span>
+          {summary.replicaActiveLinks > 0 ? (
+            <span className="card-note card-note--warn">
+              {summary.replicaActiveLinks} replica-tagged
+            </span>
+          ) : null}
         </div>
         <div className="card">
           <span className="card-label">Confidence</span>
@@ -213,6 +235,7 @@ export function SetPage() {
             <thead>
               <tr>
                 <th>Price</th>
+                <th>Cut</th>
                 <th>vs median</th>
                 <th>Cond.</th>
                 <th>Auth.</th>
@@ -225,9 +248,19 @@ export function SetPage() {
               {data.listings.map((row) => (
                 <tr
                   key={row.adId}
-                  className={row.isBundle ? "row-bundle" : undefined}
+                  className={[
+                    row.isBundle ? "row-bundle" : "",
+                    row.isStale ? "row-stale" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ") || undefined}
                 >
                   <td className="num">{formatUah(row.price)}</td>
+                  <td className="num deal">
+                    {formatPriceDrop(row.priceDropUah) || (
+                      <span className="muted">—</span>
+                    )}
+                  </td>
                   <td className="num deal">{formatPctBelow(row.pctBelowMedian)}</td>
                   <td>{row.condition}</td>
                   <td>
@@ -246,7 +279,10 @@ export function SetPage() {
                       {row.title}
                     </a>
                   </td>
-                  <td className="muted">{formatDate(row.lastSeenAt)}</td>
+                  <td className="muted" title={row.isStale ? "Not seen on latest sync" : undefined}>
+                    {formatDate(row.lastSeenAt)}
+                    {row.isStale ? " · stale" : null}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -218,6 +218,16 @@ button {
   font-weight: 700;
 }
 
+.card-note {
+  display: block;
+  font-size: 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.card-note--warn {
+  color: #ff8a8a;
+}
+
 .card-sub {
   font-size: 0.85rem;
   font-weight: 400;
@@ -330,6 +340,10 @@ button {
 
 .row-bundle {
   opacity: 0.85;
+}
+
+.row-stale {
+  opacity: 0.65;
 }
 
 .badge {

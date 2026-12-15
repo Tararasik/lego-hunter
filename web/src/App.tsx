@@ -7,7 +7,7 @@ export default function App() {
     <div className="app">
       <header className="site-header">
         <Link to="/" className="brand">
-          LEGO Technic · OLX UA
+          LEGO Hunter · OLX UA
         </Link>
       </header>
       <main className="site-main">

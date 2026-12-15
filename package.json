@@ -1,5 +1,5 @@
 {
-  "name": "lego-tracker",
+  "name": "lego-hunter",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -18,20 +18,24 @@
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "sync:incremental": "tsx src/scripts/sync-incremental.ts",
-    "sync:full": "tsx src/scripts/sync-full.ts"
+    "sync:incremental:uk": "OLX_QUERY=лего технік tsx src/scripts/sync-incremental.ts",
+    "sync:full": "tsx src/scripts/sync-full.ts",
+    "build:railway": "npm ci && npx prisma generate && npm run web:build",
+    "railway:plan": "railway config plan",
+    "railway:apply": "railway config apply"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Tararasik/lego-tracker.git"
+    "url": "git+https://github.com/Tararasik/lego-hunter.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/Tararasik/lego-tracker/issues"
+    "url": "https://github.com/Tararasik/lego-hunter/issues"
   },
-  "homepage": "https://github.com/Tararasik/lego-tracker#readme",
+  "homepage": "https://github.com/Tararasik/lego-hunter#readme",
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
@@ -45,6 +49,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.2",
     "concurrently": "^9.2.1",
+    "railway": "^3.23.1",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "react-router-dom": "^7.10.1",

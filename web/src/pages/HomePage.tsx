@@ -24,12 +24,12 @@ export function HomePage() {
       return;
     }
     setError(null);
-    navigate(`/sets/${trimmed}`);
+    navigate(`/sets/${trimmed}?days=7`);
   }
 
   return (
     <div className="home">
-      <h1>Hunter — live OLX market by set</h1>
+      <h1>LEGO Hunter — live OLX market by set</h1>
       <p className="muted">
         Median and listings from synced classifieds. Run sync jobs to refresh data.
       </p>
@@ -60,7 +60,10 @@ export function HomePage() {
           <ul className="popular-grid">
             {popular.map((set) => (
               <li key={set.setNumber}>
-                <Link to={`/sets/${set.setNumber}`} className="popular-card">
+                <Link
+                  to={`/sets/${set.setNumber}?days=7`}
+                  className="popular-card"
+                >
                   {set.imageUrl ? (
                     <img
                       className="popular-thumb"

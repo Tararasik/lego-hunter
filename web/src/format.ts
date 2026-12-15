@@ -15,6 +15,11 @@ export function formatDate(iso: string): string {
 }
 
 /** Home popular sets: hunter count first, full index in parentheses. */
+export function formatPriceDrop(amount: number | null): string {
+  if (amount == null || amount <= 0) return "";
+  return `−${amount.toLocaleString("uk-UA")} ₴`;
+}
+
 export function formatPopularLinkCounts(set: {
   marketListingLinks: number;
   listingLinks: number;

@@ -22,6 +22,8 @@ export type LiveMarketSnapshotJson = {
     median: number | null;
     min: number | null;
     confidence: LiveMarketConfidence;
+    totalActiveLinks: number;
+    replicaActiveLinks: number;
   };
   sort: LiveMarketSort;
   listings: Array<{
@@ -36,6 +38,8 @@ export type LiveMarketSnapshotJson = {
     lastSeenAt: string;
     setLinkCount: number;
     isBundle: boolean;
+    isStale: boolean;
+    priceDropUah: number | null;
   }>;
 };
 
