@@ -1,4 +1,4 @@
-import { parseCsvParam } from "./market-filters.js";
+import { listsEqual, parseCsvParam } from "./market-filters.js";
 
 export const KIND_VALUES = [
   "FULL_KIT",
@@ -69,6 +69,16 @@ export function authFromSearchParamsBrowse(
     ALL_AUTH_SELECTED,
     [...ALL_AUTH_SELECTED]
   );
+}
+
+/** Browse omits the param only when all three are selected (server default). */
+export function authenticityQueryValueBrowse(
+  selected: readonly string[]
+): string | null {
+  if (listsEqual(selected, ALL_AUTH_SELECTED)) {
+    return null;
+  }
+  return selected.join(",");
 }
 
 export function condFromSearchParamsBrowse(

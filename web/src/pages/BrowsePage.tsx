@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { BrowseListingsJson } from "../api-types.js";
 import {
   authFromSearchParamsBrowse,
+  authenticityQueryValueBrowse,
   condFromSearchParamsBrowse,
   KIND_VALUES,
   kindFromSearchParams,
@@ -21,7 +22,6 @@ import { ListingKindBadge } from "../components/ListingKindBadge.js";
 import { formatDate, formatUah } from "../format.js";
 import {
   AUTH_VALUES,
-  authenticityQueryValue,
   COND_VALUES,
   conditionQueryValue,
   type AuthValue,
@@ -81,7 +81,7 @@ export function BrowsePage() {
 
   function setAuthSelected(next: AuthValue[]) {
     updateParams((p) => {
-      const q = authenticityQueryValue(next);
+      const q = authenticityQueryValueBrowse(next);
       if (q == null) p.delete("authenticity");
       else p.set("authenticity", q);
     });
