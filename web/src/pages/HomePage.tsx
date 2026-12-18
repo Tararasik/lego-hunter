@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { BestValueKitJson } from "../api-types.js";
-import { formatUah, formatVsMedianPercent } from "../format.js";
+import { formatPctBelow, formatUah } from "../format.js";
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -114,7 +114,7 @@ export function HomePage() {
                       className="deal value-vs-median"
                       title="Compared to set median"
                     >
-                      {formatVsMedianPercent(kit.price, kit.median)}
+                      {formatPctBelow(kit.pctBelowMedian)}
                     </span>
                   </p>
                   <a

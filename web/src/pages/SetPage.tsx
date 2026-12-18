@@ -6,9 +6,9 @@ import { AuthenticityBadge } from "../components/AuthenticityBadge.js";
 import { ListingKindBadge } from "../components/ListingKindBadge.js";
 import {
   formatDate,
+  formatPctBelow,
   formatPriceDrop,
   formatUah,
-  formatVsMedianPercent,
 } from "../format.js";
 import {
   KIND_VALUES,
@@ -286,7 +286,7 @@ export function SetPage() {
                     )}
                   </td>
                   <td className="num deal">
-                    {formatVsMedianPercent(row.price, summary.median)}
+                    {formatPctBelow(row.pctBelowMedian)}
                   </td>
                   <td>{row.condition}</td>
                   <td>
