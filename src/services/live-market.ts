@@ -9,6 +9,7 @@ import {
   isCompEligibleListingKind,
 } from "../classifiers/comp-eligibility.js";
 import { prisma } from "../db/prisma.js";
+import { setHunterCompStats } from "./hunter-comps.js";
 
 export const MIN_COMPS_FOR_CONFIDENCE = 3;
 export const DEFAULT_ACTIVE_DAYS = 7;
@@ -50,7 +51,7 @@ export type LiveMarketOptions = {
   authenticity?: readonly AdAuthenticity[];
   /** When set, only these condition values (omit = all conditions). */
   condition?: readonly AdCondition[];
-  /** Rows in the table; median still uses comp-eligible kinds only. */
+  /** Rows in the table; median uses the hunter comp pool (see setHunterCompStats). */
   listingKind?: readonly AdListingKind[];
   /**
    * @deprecated Use `authenticity`. When true and authenticity unset: ORIGINAL + UNKNOWN.
@@ -202,23 +203,6 @@ function resolveMarketListingKind(
   return picked;
 }
 
-function pricesForMedian(
-  listings: LiveMarketListing[],
-  singleSetOnlyForMedian: boolean
-): number[] {
-  const prices: number[] = [];
-
-  for (const row of listings) {
-    if (row.price == null) continue;
-    if (singleSetOnlyForMedian && row.isBundle) continue;
-    if (!isCompEligibleListingKind(row.listingKind)) continue;
-    prices.push(row.price);
-  }
-
-  prices.sort((a, b) => a - b);
-  return prices;
-}
-
 export function listingStaleCutoff(now = new Date()): Date {
   const cutoff = new Date(now);
   cutoff.setDate(cutoff.getDate() - LISTING_STALE_AFTER_DAYS);
@@ -346,7 +330,8 @@ export async function getLiveMarket(
 
   const activeAdWhere = { lastSeenAt: { gte: activeSince } };
 
-  const [links, totalActiveLinks, replicaActiveLinks] = await Promise.all([
+  const [links, totalActiveLinks, replicaActiveLinks, hunterCompStats] =
+    await Promise.all([
     prisma.adSet.findMany({
       where: {
         legoSetId: legoSet.id,
@@ -386,6 +371,7 @@ export async function getLiveMarket(
         ad: { ...activeAdWhere, authenticity: "REPLICA" },
       },
     }),
+    setHunterCompStats(legoSet.id, activeSince, singleSetOnlyForMedian),
   ]);
 
   const now = new Date();
@@ -420,12 +406,12 @@ export async function getLiveMarket(
     priceDropUah: dropByAdId.get(row.adId) ?? null,
   }));
 
-  const medianPrices = pricesForMedian(listings, singleSetOnlyForMedian);
-  const median = medianOfSorted(medianPrices);
-  const min = medianPrices.length > 0 ? medianPrices[0]! : null;
-  const pricedCompsForMedian = medianPrices.length;
-  const confidence: LiveMarketConfidence =
-    pricedCompsForMedian >= MIN_COMPS_FOR_CONFIDENCE ? "ok" : "low";
+  const {
+    median,
+    min,
+    pricedCompsForMedian,
+    confidence,
+  } = hunterCompStats;
 
   for (const row of listings) {
     if (

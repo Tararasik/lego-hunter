@@ -66,7 +66,8 @@ type RawBestValueRow = {
 };
 
 /**
- * Hunter-eligible single-set listings well below the per-set median (same rules as set market).
+ * Hunter-eligible single-set listings well below the per-set median.
+ * Per-set medians use the same hunter comp pool as `setHunterCompStats` in hunter-comps.ts.
  */
 export async function getBestValueKits(
   options: BestValueKitOptions = {}
