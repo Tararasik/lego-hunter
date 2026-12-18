@@ -3,8 +3,10 @@ import {
   type SetMatch,
   matchSetsWithMethods,
 } from "../classifiers/set-matcher.js";
-import { SetMatchMethod } from "../generated/prisma/client.js";
+import { Prisma, SetMatchMethod } from "../generated/prisma/client.js";
 import { prisma } from "../db/prisma.js";
+
+type Db = Prisma.TransactionClient | typeof prisma;
 
 export type MatcherCatalog = {
   setNumbers: Set<string>;
@@ -45,68 +47,20 @@ function toPrismaMethod(method: SetMatch["method"]): SetMatchMethod {
   return method as SetMatchMethod;
 }
 
-/** Upsert links from matcher output; does not remove stale links (used during OLX ingest). */
-export async function syncAdSetLinks(
+/** Drop links that no longer match; upsert current matcher output. */
+async function replaceAdSetLinks(
+  db: Db,
   adId: string,
   title: string,
   description: string,
   catalog: MatcherCatalog
-): Promise<number> {
-  const matches = resolveSetMatches(title, description, catalog);
-
-  if (matches.length === 0) {
-    return 0;
-  }
-
-  const sets = await prisma.legoSet.findMany({
-    where: { setNumber: { in: matches.map((m) => m.setNumber) } },
-    select: { id: true, setNumber: true },
-  });
-
-  const methodBySetNumber = new Map(
-    matches.map((m) => [m.setNumber, toPrismaMethod(m.method)])
-  );
-
-  await Promise.all(
-    sets.map((set) =>
-      prisma.adSet.upsert({
-        where: {
-          adId_legoSetId: { adId, legoSetId: set.id },
-        },
-        create: {
-          adId,
-          legoSetId: set.id,
-          matchMethod: methodBySetNumber.get(set.setNumber) ?? SetMatchMethod.SET_NUMBER,
-        },
-        update: {
-          matchMethod: methodBySetNumber.get(set.setNumber) ?? SetMatchMethod.SET_NUMBER,
-        },
-      })
-    )
-  );
-
-  return sets.length;
-}
-
-export type RematchResult = {
-  setNumbers: string[];
-  linked: number;
-  removed: number;
-};
-
-/** Re-apply matcher: drop links that no longer match, upsert current matches. */
-export async function rematchAdSetLinks(
-  adId: string,
-  title: string,
-  description: string,
-  catalog: MatcherCatalog
-): Promise<RematchResult> {
+): Promise<{ linked: number; removed: number; setNumbers: string[] }> {
   const matches = resolveSetMatches(title, description, catalog);
 
   const sets =
     matches.length === 0
       ? []
-      : await prisma.legoSet.findMany({
+      : await db.legoSet.findMany({
           where: { setNumber: { in: matches.map((m) => m.setNumber) } },
           select: { id: true, setNumber: true },
         });
@@ -117,7 +71,7 @@ export async function rematchAdSetLinks(
 
   const legoSetIds = sets.map((set) => set.id);
 
-  const removed = await prisma.adSet.deleteMany({
+  const removed = await db.adSet.deleteMany({
     where:
       legoSetIds.length === 0
         ? { adId }
@@ -127,7 +81,7 @@ export async function rematchAdSetLinks(
   if (sets.length > 0) {
     await Promise.all(
       sets.map((set) =>
-        prisma.adSet.upsert({
+        db.adSet.upsert({
           where: {
             adId_legoSetId: { adId, legoSetId: set.id },
           },
@@ -151,6 +105,52 @@ export async function rematchAdSetLinks(
     linked: sets.length,
     removed: removed.count,
   };
+}
+
+export type RematchResult = {
+  setNumbers: string[];
+  linked: number;
+  removed: number;
+};
+
+/** Re-apply matcher: drop links that no longer match, upsert current matches. */
+export async function rematchAdSetLinks(
+  adId: string,
+  title: string,
+  description: string,
+  catalog: MatcherCatalog
+): Promise<RematchResult> {
+  const result = await replaceAdSetLinks(
+    prisma,
+    adId,
+    title,
+    description,
+    catalog
+  );
+
+  return {
+    setNumbers: result.setNumbers,
+    linked: result.linked,
+    removed: result.removed,
+  };
+}
+
+/** Used during OLX ingest inside the same transaction as the ad write. */
+export async function replaceAdSetLinksInTransaction(
+  tx: Prisma.TransactionClient,
+  adId: string,
+  title: string,
+  description: string,
+  catalog: MatcherCatalog
+): Promise<number> {
+  const result = await replaceAdSetLinks(
+    tx,
+    adId,
+    title,
+    description,
+    catalog
+  );
+  return result.linked;
 }
 
 export type RematchAllStats = {

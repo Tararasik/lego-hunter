@@ -1,7 +1,7 @@
 import type { AdSource } from "../generated/prisma/client.js";
 import {
   loadMatcherCatalog,
-  syncAdSetLinks,
+  replaceAdSetLinksInTransaction,
   type MatcherCatalog,
 } from "./ad-set-links.js";
 import { prisma } from "../db/prisma.js";
@@ -60,13 +60,6 @@ async function upsertListing(
 }> {
   const now = new Date();
 
-  const existing = await prisma.ad.findUnique({
-    where: {
-      source_externalId: { source, externalId: listing.externalId },
-    },
-    select: { id: true, price: true },
-  });
-
   const { authenticity, listingKind } = classifyAdFields(
     { title: listing.title, description: listing.description },
     catalog
@@ -85,46 +78,56 @@ async function upsertListing(
     lastSeenAt: now,
   };
 
-  let adId: string;
-  let kind: "created" | "updated";
-  let priceChanged = false;
-
-  if (existing) {
-    adId = existing.id;
-    kind = "updated";
-    priceChanged = existing.price !== listing.price;
-
-    await prisma.ad.update({
-      where: { id: adId },
-      data: adFields,
-    });
-  } else {
-    const ad = await prisma.ad.create({
-      data: {
-        source,
-        externalId: listing.externalId,
-        ...adFields,
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.ad.findUnique({
+      where: {
+        source_externalId: { source, externalId: listing.externalId },
       },
+      select: { id: true, price: true },
     });
-    adId = ad.id;
-    kind = "created";
-    priceChanged = true;
-  }
 
-  if (priceChanged) {
-    await prisma.adPriceChange.create({
-      data: { adId, price: listing.price },
-    });
-  }
+    let adId: string;
+    let kind: "created" | "updated";
+    let priceChanged = false;
 
-  const adSetLinks = await syncAdSetLinks(
-    adId,
-    listing.title,
-    listing.description,
-    catalog
-  );
+    if (existing) {
+      adId = existing.id;
+      kind = "updated";
+      priceChanged = existing.price !== listing.price;
 
-  return { kind, priceChanged, adSetLinks };
+      await tx.ad.update({
+        where: { id: adId },
+        data: adFields,
+      });
+    } else {
+      const ad = await tx.ad.create({
+        data: {
+          source,
+          externalId: listing.externalId,
+          ...adFields,
+        },
+      });
+      adId = ad.id;
+      kind = "created";
+      priceChanged = true;
+    }
+
+    if (priceChanged) {
+      await tx.adPriceChange.create({
+        data: { adId, price: listing.price },
+      });
+    }
+
+    const adSetLinks = await replaceAdSetLinksInTransaction(
+      tx,
+      adId,
+      listing.title,
+      listing.description,
+      catalog
+    );
+
+    return { kind, priceChanged, adSetLinks };
+  });
 }
 
 async function ingestListings(
