@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { medianOfSorted, pctBelowMedian } from "./lego-set-market.js";
+import { medianOfSorted, pctBelowMedian } from "./lego-set-median-math.js";
 
 /**
  * LEGO set market + best-value medians use SQL ROUND(PERCENTILE_CONT(0.5)) in lego-set-median-pool.
