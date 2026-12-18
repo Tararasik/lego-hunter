@@ -6,13 +6,13 @@ import { Prisma } from "../generated/prisma/client.js";
 import { prisma } from "../db/prisma.js";
 import { COMP_ELIGIBLE_LISTING_KINDS } from "../classifiers/comp-eligibility.js";
 import {
-  DEFAULT_ACTIVE_DAYS,
-  LISTING_STALE_AFTER_DAYS,
-  MIN_COMPS_FOR_CONFIDENCE,
+  LEGO_SET_MARKET_DEFAULT_ACTIVE_DAYS,
+  LEGO_SET_MARKET_MIN_COMPS_FOR_MEDIAN,
+  LEGO_SET_MARKET_STALE_AFTER_DAYS,
   activeDaysBetween,
   listingStaleCutoff,
   pctBelowMedian,
-} from "./live-market.js";
+} from "./lego-set-market.js";
 
 export const BEST_VALUE_KITS_LIMIT = 24;
 /** Listings must be at least this % below set median to appear on the home page. */
@@ -46,7 +46,7 @@ type BestValueKitOptions = {
 
 function activeSinceDefault(): Date {
   const since = new Date();
-  since.setDate(since.getDate() - DEFAULT_ACTIVE_DAYS);
+  since.setDate(since.getDate() - LEGO_SET_MARKET_DEFAULT_ACTIVE_DAYS);
   return since;
 }
 
@@ -67,7 +67,7 @@ type RawBestValueRow = {
 
 /**
  * Hunter-eligible single-set listings well below the per-set median.
- * Per-set medians use the same hunter comp pool as `setHunterCompStats` in hunter-comps.ts.
+ * Per–LEGO-set medians use the same comparable pool as `queryLegoSetMedianPool` in lego-set-median-pool.ts.
  */
 export async function getBestValueKits(
   options: BestValueKitOptions = {}
@@ -109,7 +109,7 @@ export async function getBestValueKits(
         )::int AS median
       FROM single_set
       GROUP BY "legoSetId"
-      HAVING COUNT(*) >= ${MIN_COMPS_FOR_CONFIDENCE}
+      HAVING COUNT(*) >= ${LEGO_SET_MARKET_MIN_COMPS_FOR_MEDIAN}
     ),
     ranked_deals AS (
       SELECT

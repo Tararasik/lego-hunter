@@ -1,22 +1,22 @@
-import type { LiveMarketSnapshot } from "../services/live-market.js";
+import type { LegoSetMarketSnapshot } from "../services/lego-set-market.js";
 
-export type LiveMarketSnapshotJson = {
-  set: LiveMarketSnapshot["set"];
-  filters: Omit<LiveMarketSnapshot["filters"], "activeSince"> & {
+export type LegoSetMarketSnapshotJson = {
+  set: LegoSetMarketSnapshot["set"];
+  filters: Omit<LegoSetMarketSnapshot["filters"], "activeSince"> & {
     activeSince: string;
   };
-  summary: LiveMarketSnapshot["summary"];
-  sort: LiveMarketSnapshot["sort"];
+  summary: LegoSetMarketSnapshot["summary"];
+  sort: LegoSetMarketSnapshot["sort"];
   listings: Array<
-    Omit<LiveMarketSnapshot["listings"][number], "lastSeenAt"> & {
+    Omit<LegoSetMarketSnapshot["listings"][number], "lastSeenAt"> & {
       lastSeenAt: string;
     }
   >;
 };
 
-export function snapshotToJson(
-  snapshot: LiveMarketSnapshot
-): LiveMarketSnapshotJson {
+export function legoSetMarketSnapshotToJson(
+  snapshot: LegoSetMarketSnapshot
+): LegoSetMarketSnapshotJson {
   return {
     set: snapshot.set,
     filters: {

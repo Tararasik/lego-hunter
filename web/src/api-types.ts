@@ -1,7 +1,8 @@
-export type LiveMarketConfidence = "ok" | "low";
-export type LiveMarketSort = "price_asc" | "deal_desc";
+/** `GET /api/sets/:setNumber/market` response shape. */
+export type LegoSetMarketConfidence = "ok" | "low";
+export type LegoSetMarketSort = "price_asc" | "deal_desc";
 
-export type LiveMarketSnapshotJson = {
+export type LegoSetMarketSnapshotJson = {
   set: {
     legoSetId: string;
     setNumber: string;
@@ -22,11 +23,11 @@ export type LiveMarketSnapshotJson = {
     pricedCompsForMedian: number;
     median: number | null;
     min: number | null;
-    confidence: LiveMarketConfidence;
+    confidence: LegoSetMarketConfidence;
     totalActiveLinks: number;
     replicaActiveLinks: number;
   };
-  sort: LiveMarketSort;
+  sort: LegoSetMarketSort;
   listings: Array<{
     adId: string;
     price: number | null;

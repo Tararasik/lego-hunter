@@ -2,30 +2,29 @@ import { Prisma } from "../generated/prisma/client.js";
 import { COMP_ELIGIBLE_LISTING_KINDS } from "../classifiers/comp-eligibility.js";
 import { prisma } from "../db/prisma.js";
 import {
-  DEFAULT_AUTHENTICITY_FILTER,
-  MIN_COMPS_FOR_CONFIDENCE,
-  type LiveMarketConfidence,
-} from "./live-market.js";
+  LEGO_SET_MARKET_MIN_COMPS_FOR_MEDIAN,
+  LEGO_SET_MEDIAN_POOL_AUTHENTICITY,
+  type LegoSetMarketConfidence,
+} from "./lego-set-market-config.js";
 
-export type SetHunterCompStats = {
+export type LegoSetMedianPoolResult = {
   median: number | null;
   min: number | null;
   pricedCompsForMedian: number;
-  confidence: LiveMarketConfidence;
+  confidence: LegoSetMarketConfidence;
 };
 
 /**
- * Per-set median for hunter pricing: ORIGINAL+UNKNOWN, comp-eligible kinds,
- * priced, active since. Matches `getBestValueKits` set_medians (PERCENTILE_CONT).
- * Ignores table authenticity/condition filters on the set page.
+ * Median/min for one catalog LEGO set from the comparable-listing pool (SQL PERCENTILE_CONT).
+ * Ignores authenticity/condition filters on the LEGO set market table.
  */
-export async function setHunterCompStats(
+export async function queryLegoSetMedianPool(
   legoSetId: string,
   activeSince: Date,
   singleSetOnlyForMedian: boolean
-): Promise<SetHunterCompStats> {
+): Promise<LegoSetMedianPoolResult> {
   const kinds = [...COMP_ELIGIBLE_LISTING_KINDS];
-  const auth = [...DEFAULT_AUTHENTICITY_FILTER];
+  const auth = [...LEGO_SET_MEDIAN_POOL_AUTHENTICITY];
 
   const compsWhere = singleSetOnlyForMedian
     ? Prisma.sql`set_link_count = 1`
@@ -60,8 +59,8 @@ export async function setHunterCompStats(
 
   const row = rows[0];
   const pricedCompsForMedian = row?.count != null ? Number(row.count) : 0;
-  const confidence: LiveMarketConfidence =
-    pricedCompsForMedian >= MIN_COMPS_FOR_CONFIDENCE ? "ok" : "low";
+  const confidence: LegoSetMarketConfidence =
+    pricedCompsForMedian >= LEGO_SET_MARKET_MIN_COMPS_FOR_MEDIAN ? "ok" : "low";
 
   return {
     median: row?.median ?? null,

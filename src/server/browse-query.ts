@@ -4,7 +4,7 @@ import type {
   AdListingKind,
   SetMatchMethod,
 } from "../generated/prisma/client.js";
-import { listingStaleCutoff } from "../services/live-market.js";
+import { listingStaleCutoff } from "../services/lego-set-market.js";
 
 const AUTH = ["ORIGINAL", "REPLICA", "UNKNOWN"] as const;
 const COND = ["NEW", "USED", "UNKNOWN"] as const;

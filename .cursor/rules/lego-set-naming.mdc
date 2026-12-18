@@ -1,0 +1,54 @@
+---
+description: Naming for catalog LEGO sets vs AdSet links; lego-set-market modules and APIs.
+globs: "{src,web}/**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# LEGO set naming (avoid ambiguous “set”)
+
+“Set” appears in many senses. Use these names so code does not read like a setter or a generic collection.
+
+## Meanings
+
+| Term | Meaning |
+|------|---------|
+| **LEGO set / catalog set** | Rebrickable `LegoSet`, identified by **`setNumber`** (e.g. `42154`) |
+| **`legoSetId`** | Prisma primary key for `LegoSet` — internal only |
+| **`AdSet`** | Join row linking an `Ad` to a `LegoSet` — never shorten to “set” in new symbols |
+| **`FULL_KIT`** | Listing kind (full box), not a catalog set |
+
+## LEGO set market (OLX per set number)
+
+- Modules: `lego-set-market.ts`, `lego-set-median-pool.ts`, `lego-set-market-config.ts`
+- Entry: `getLegoSetMarketSnapshot(setNumber, options)` → `LegoSetMarketSnapshot`
+- Median SQL: `queryLegoSetMedianPool(legoSetId, …)` — first arg is DB id, not set number
+- Constants: `LEGO_SET_MARKET_*`, `LEGO_SET_MEDIAN_POOL_AUTHENTICITY`
+- JSON helper: `legoSetMarketSnapshotToJson`
+- Route stays **`GET /api/sets/:setNumber/market`** (URL “sets” is fine)
+
+Do **not** reintroduce `live-market`, `hunter-comps`, `set-market*`, or `getLiveMarket`.
+
+## Parameters and symbols
+
+- **Public lookup**: always `setNumber` (string, 4–5 digits).
+- **After DB load**: `legoSet`, `legoSetId` matching Prisma.
+- **Banned**: `setLegoSet*`, `SetSet*`, verb `set` + `LegoSet` in one identifier (e.g. `setLegoSetId`).
+
+```typescript
+// ✅ GOOD
+getLegoSetMarketSnapshot("42154", options);
+queryLegoSetMedianPool(legoSet.id, activeSince, true);
+
+// ❌ BAD
+getSetMarket("42154");
+setLegoSetId(id);
+```
+
+## Median pool
+
+Per–LEGO-set median and “% below median” use the **comparable listing pool** (`lego-set-median-pool.ts`): ORIGINAL+UNKNOWN, comp-eligible kinds, priced, active window — same rules as `getBestValueKits`. Do not label this “hunter” in new code.
+
+## Browse vs LEGO set market filters
+
+- **Browse** (`browse-filters.ts`): default authenticity = all three; URL omits param only when all selected.
+- **LEGO set market** (`market-filters.ts`): default authenticity = ORIGINAL+UNKNOWN; separate encode/decode helpers — do not reuse browse defaults for the set page.

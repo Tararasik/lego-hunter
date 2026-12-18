@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { medianOfSorted, pctBelowMedian } from "./live-market.js";
+import { medianOfSorted, pctBelowMedian } from "./lego-set-market.js";
 
 /**
- * Set market + best-value medians use SQL ROUND(PERCENTILE_CONT(0.5)) in hunter-comps.
+ * LEGO set market + best-value medians use SQL ROUND(PERCENTILE_CONT(0.5)) in lego-set-median-pool.
  * This helper stays for tests and ad-hoc checks on sorted integer prices.
  */
 describe("medianOfSorted (integer parity with ROUND(PERCENTILE_CONT(0.5)))", () => {

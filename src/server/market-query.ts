@@ -8,9 +8,9 @@ import {
   ALL_AUTHENTICITY,
   ALL_CONDITIONS,
   ALL_LISTING_KINDS,
-  type LiveMarketOptions,
-  type LiveMarketSort,
-} from "../services/live-market.js";
+  type LegoSetMarketOptions,
+  type LegoSetMarketSort,
+} from "../services/lego-set-market.js";
 
 export class MarketQueryError extends Error {
   readonly status = 400;
@@ -49,9 +49,9 @@ function parseEnumCsv<T extends string>(
 
 export function marketOptionsFromSearchParams(
   params: URLSearchParams
-): LiveMarketOptions {
+): LegoSetMarketOptions {
   const sortRaw = params.get("sort") ?? "price";
-  let sort: LiveMarketSort = "price_asc";
+  let sort: LegoSetMarketSort = "price_asc";
   if (sortRaw === "deal") sort = "deal_desc";
   else if (sortRaw !== "price") {
     throw new MarketQueryError('Query "sort" must be "price" or "deal"');

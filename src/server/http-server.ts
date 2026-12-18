@@ -5,14 +5,14 @@ import { fileURLToPath } from "node:url";
 import { prisma } from "../db/prisma.js";
 import { browseListings } from "../services/browse-listings.js";
 import { getBestValueKits } from "../services/best-value-kits.js";
-import { getLiveMarket } from "../services/live-market.js";
+import { getLegoSetMarketSnapshot } from "../services/lego-set-market.js";
 import { BrowseQueryError, browseOptionsFromSearchParams } from "./browse-query.js";
 import {
   MarketQueryError,
   marketOptionsFromSearchParams,
   normalizeSetNumberParam,
 } from "./market-query.js";
-import { snapshotToJson } from "./serialize-snapshot.js";
+import { legoSetMarketSnapshotToJson } from "./serialize-snapshot.js";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const repoRoot = join(__dirname, "../..");
@@ -77,8 +77,8 @@ async function handleApi(
   if (marketMatch) {
     const setNumber = normalizeSetNumberParam(decodeURIComponent(marketMatch[1]!));
     const options = marketOptionsFromSearchParams(searchParams);
-    const snapshot = await getLiveMarket(setNumber, options);
-    sendJson(res, 200, snapshotToJson(snapshot));
+    const snapshot = await getLegoSetMarketSnapshot(setNumber, options);
+    sendJson(res, 200, legoSetMarketSnapshotToJson(snapshot));
     return;
   }
 

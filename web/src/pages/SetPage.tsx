@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import type { LiveMarketSnapshotJson } from "../api-types.js";
+import type { LegoSetMarketSnapshotJson } from "../api-types.js";
 import { FilterCheckboxes } from "../components/FilterCheckboxes.js";
 import { AuthenticityBadge } from "../components/AuthenticityBadge.js";
 import { ListingKindBadge } from "../components/ListingKindBadge.js";
@@ -37,7 +37,7 @@ export function SetPage() {
   const { setNumber } = useParams();
   const query = useMarketQuery();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [data, setData] = useState<LiveMarketSnapshotJson | null>(null);
+  const [data, setData] = useState<LegoSetMarketSnapshotJson | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -57,7 +57,7 @@ export function SetPage() {
         if (!res.ok) {
           throw new Error(body.error ?? res.statusText);
         }
-        return body as LiveMarketSnapshotJson;
+        return body as LegoSetMarketSnapshotJson;
       })
       .then(setData)
       .catch((err: Error) => {
@@ -125,7 +125,7 @@ export function SetPage() {
   const { set, filters, summary } = data;
   const title = set.nameEn ? `${set.setNumber} — ${set.nameEn}` : set.setNumber;
   const lowConfidence = summary.confidence === "low";
-  const hunterActiveLinks =
+  const nonReplicaActiveLinks =
     summary.totalActiveLinks - summary.replicaActiveLinks;
 
   return (
@@ -147,8 +147,10 @@ export function SetPage() {
         <div>
           <h1>{title}</h1>
           <p className="muted meta">
-            OLX UA · active last {filters.activeDays} days · median from{" "}
-            {filters.singleSetOnlyForMedian ? "single-set ads" : "all matched ads"}
+            OLX UA · active last {filters.activeDays} days · median from
+            comparable pool (
+            {filters.singleSetOnlyForMedian ? "single-set" : "all matched"},{" "}
+            original+unknown)
             · auth: {formatFilterList(filters.authenticity)} · condition:{" "}
             {formatFilterList(filters.condition)} · kind:{" "}
             {formatFilterList(filters.listingKind)}
@@ -175,7 +177,7 @@ export function SetPage() {
         <div className="card">
           <span className="card-label">Active index</span>
           <span className="card-value">
-            {hunterActiveLinks}
+            {nonReplicaActiveLinks}
             <span className="card-sub">
               {" "}
               / {summary.totalActiveLinks} links

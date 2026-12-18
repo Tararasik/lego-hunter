@@ -60,7 +60,7 @@ export function matchQueryValue(selected: MatchValue[]): string | null {
   return selected.join(",");
 }
 
-/** Browse defaults: show everything (unlike set market hunter defaults). */
+/** Browse defaults: show everything (unlike set market page defaults). */
 export function authFromSearchParamsBrowse(
   params: URLSearchParams
 ): string[] {

@@ -9,12 +9,22 @@ import {
   isCompEligibleListingKind,
 } from "../classifiers/comp-eligibility.js";
 import { prisma } from "../db/prisma.js";
-import { setHunterCompStats } from "./hunter-comps.js";
+import {
+  LEGO_SET_MEDIAN_POOL_AUTHENTICITY,
+  LEGO_SET_MARKET_DEFAULT_ACTIVE_DAYS,
+  LEGO_SET_MARKET_STALE_AFTER_DAYS,
+  type LegoSetMarketConfidence,
+  type LegoSetMarketSort,
+} from "./lego-set-market-config.js";
+import { queryLegoSetMedianPool } from "./lego-set-median-pool.js";
 
-export const MIN_COMPS_FOR_CONFIDENCE = 3;
-export const DEFAULT_ACTIVE_DAYS = 7;
-/** Within the active window, listings not seen this recently sort last (full-sync signal). */
-export const LISTING_STALE_AFTER_DAYS = 3;
+export {
+  LEGO_SET_MEDIAN_POOL_AUTHENTICITY,
+  LEGO_SET_MARKET_DEFAULT_ACTIVE_DAYS,
+  LEGO_SET_MARKET_MIN_COMPS_FOR_MEDIAN,
+  LEGO_SET_MARKET_STALE_AFTER_DAYS,
+} from "./lego-set-market-config.js";
+export type { LegoSetMarketConfidence, LegoSetMarketSort } from "./lego-set-market-config.js";
 
 export const ALL_AUTHENTICITY: readonly AdAuthenticity[] = [
   "ORIGINAL",
@@ -35,23 +45,19 @@ export const ALL_LISTING_KINDS: readonly AdListingKind[] = [
   "LOT",
 ];
 
-/** Default hunter pool: exclude explicit replicas. */
-export const DEFAULT_AUTHENTICITY_FILTER: readonly AdAuthenticity[] = [
-  "ORIGINAL",
-  "UNKNOWN",
+/** Default authenticity filter on the LEGO set market table (also the median pool). */
+export const DEFAULT_LEGO_SET_MARKET_AUTHENTICITY: readonly AdAuthenticity[] = [
+  ...LEGO_SET_MEDIAN_POOL_AUTHENTICITY,
 ];
 
-export type LiveMarketConfidence = "ok" | "low";
-export type LiveMarketSort = "price_asc" | "deal_desc";
-
-export type LiveMarketOptions = {
+export type LegoSetMarketOptions = {
   /** Listings with lastSeenAt on or after this time count as active. */
   activeSince?: Date;
-  /** When set, only these authenticity values (see resolveMarketAuthenticity). */
+  /** When set, only these authenticity values (see resolveLegoSetMarketAuthenticity). */
   authenticity?: readonly AdAuthenticity[];
   /** When set, only these condition values (omit = all conditions). */
   condition?: readonly AdCondition[];
-  /** Rows in the table; median uses the hunter comp pool (see setHunterCompStats). */
+  /** Rows in the table; summary median uses `queryLegoSetMedianPool` instead. */
   listingKind?: readonly AdListingKind[];
   /**
    * @deprecated Use `authenticity`. When true and authenticity unset: ORIGINAL + UNKNOWN.
@@ -59,10 +65,10 @@ export type LiveMarketOptions = {
   excludeReplica?: boolean;
   /** Median / min / deal % use only ads linked to exactly one set. */
   singleSetOnlyForMedian?: boolean;
-  sort?: LiveMarketSort;
+  sort?: LegoSetMarketSort;
 };
 
-export type LiveMarketListing = {
+export type LegoSetMarketListing = {
   adId: string;
   price: number | null;
   pctBelowMedian: number | null;
@@ -81,7 +87,8 @@ export type LiveMarketListing = {
   priceDropUah: number | null;
 };
 
-export type LiveMarketSnapshot = {
+/** API payload for `GET /api/sets/:setNumber/market`. */
+export type LegoSetMarketSnapshot = {
   set: {
     legoSetId: string;
     setNumber: string;
@@ -102,14 +109,14 @@ export type LiveMarketSnapshot = {
     pricedCompsForMedian: number;
     median: number | null;
     min: number | null;
-    confidence: LiveMarketConfidence;
+    confidence: LegoSetMarketConfidence;
     /** All matched ads in the active window (any authenticity). */
     totalActiveLinks: number;
     /** REPLICA-tagged ads in the active window. */
     replicaActiveLinks: number;
   };
-  sort: LiveMarketSort;
-  listings: LiveMarketListing[];
+  sort: LegoSetMarketSort;
+  listings: LegoSetMarketListing[];
 };
 
 export function medianOfSorted(sortedAsc: number[]): number | null {
@@ -128,14 +135,13 @@ export function pctBelowMedian(price: number, median: number): number {
   return Math.round(((median - price) / median) * 100);
 }
 
-function activeSinceFromOptions(options: LiveMarketOptions): Date {
+function activeSinceFromOptions(options: LegoSetMarketOptions): Date {
   if (options.activeSince) {
     return options.activeSince;
   }
 
-  const days = DEFAULT_ACTIVE_DAYS;
   const since = new Date();
-  since.setDate(since.getDate() - days);
+  since.setDate(since.getDate() - LEGO_SET_MARKET_DEFAULT_ACTIVE_DAYS);
   return since;
 }
 
@@ -144,8 +150,8 @@ export function activeDaysBetween(since: Date, now = new Date()): number {
   return Math.max(1, Math.round(ms / (24 * 60 * 60 * 1000)));
 }
 
-export function resolveMarketAuthenticity(
-  options: LiveMarketOptions
+export function resolveLegoSetMarketAuthenticity(
+  options: LegoSetMarketOptions
 ): AdAuthenticity[] | undefined {
   if (options.authenticity != null) {
     return options.authenticity.length > 0
@@ -157,11 +163,11 @@ export function resolveMarketAuthenticity(
     return undefined;
   }
 
-  return [...DEFAULT_AUTHENTICITY_FILTER];
+  return [...DEFAULT_LEGO_SET_MARKET_AUTHENTICITY];
 }
 
-export function resolveMarketCondition(
-  options: LiveMarketOptions
+export function resolveLegoSetMarketCondition(
+  options: LegoSetMarketOptions
 ): AdCondition[] | undefined {
   if (options.condition == null || options.condition.length === 0) {
     return undefined;
@@ -190,8 +196,8 @@ function filtersForSnapshot(
   };
 }
 
-function resolveMarketListingKind(
-  options: LiveMarketOptions
+function resolveLegoSetMarketListingKind(
+  options: LegoSetMarketOptions
 ): readonly AdListingKind[] {
   const picked = options.listingKind;
   if (picked == null || picked.length === 0) {
@@ -205,20 +211,20 @@ function resolveMarketListingKind(
 
 export function listingStaleCutoff(now = new Date()): Date {
   const cutoff = new Date(now);
-  cutoff.setDate(cutoff.getDate() - LISTING_STALE_AFTER_DAYS);
+  cutoff.setDate(cutoff.getDate() - LEGO_SET_MARKET_STALE_AFTER_DAYS);
   return cutoff;
 }
 
-function staleSortKey(row: LiveMarketListing): number {
+function staleSortKey(row: LegoSetMarketListing): number {
   return row.isStale ? 1 : 0;
 }
 
 function sortListings(
-  listings: LiveMarketListing[],
-  sort: LiveMarketSort,
-  confidence: LiveMarketConfidence,
+  listings: LegoSetMarketListing[],
+  sort: LegoSetMarketSort,
+  confidence: LegoSetMarketConfidence,
   median: number | null
-): LiveMarketListing[] {
+): LegoSetMarketListing[] {
   const rows = listings.map((row) => ({ ...row }));
 
   if (sort === "deal_desc" && confidence === "ok" && median != null) {
@@ -248,7 +254,7 @@ function sortListings(
 }
 
 async function loadRecentPriceDrops(
-  listings: Pick<LiveMarketListing, "adId" | "price">[]
+  listings: Pick<LegoSetMarketListing, "adId" | "price">[]
 ): Promise<Map<string, number>> {
   const adIds = listings.map((row) => row.adId);
   if (adIds.length === 0) {
@@ -294,17 +300,17 @@ async function loadRecentPriceDrops(
   return drops;
 }
 
-export async function getLiveMarket(
+export async function getLegoSetMarketSnapshot(
   setNumber: string,
-  options: LiveMarketOptions = {}
-): Promise<LiveMarketSnapshot> {
+  options: LegoSetMarketOptions = {}
+): Promise<LegoSetMarketSnapshot> {
   const singleSetOnlyForMedian = options.singleSetOnlyForMedian ?? true;
   const sort = options.sort ?? "price_asc";
   const activeSince = activeSinceFromOptions(options);
   const activeDays = activeDaysBetween(activeSince);
-  const authenticityPrisma = resolveMarketAuthenticity(options);
-  const conditionPrisma = resolveMarketCondition(options);
-  const listingKindFilter = resolveMarketListingKind(options);
+  const authenticityPrisma = resolveLegoSetMarketAuthenticity(options);
+  const conditionPrisma = resolveLegoSetMarketCondition(options);
+  const listingKindFilter = resolveLegoSetMarketListingKind(options);
   const listingKindSet = new Set(listingKindFilter);
   const filterSnapshot = filtersForSnapshot(
     authenticityPrisma,
@@ -330,49 +336,49 @@ export async function getLiveMarket(
 
   const activeAdWhere = { lastSeenAt: { gte: activeSince } };
 
-  const [links, totalActiveLinks, replicaActiveLinks, hunterCompStats] =
+  const [links, totalActiveLinks, replicaActiveLinks, medianPool] =
     await Promise.all([
-    prisma.adSet.findMany({
-      where: {
-        legoSetId: legoSet.id,
-        ad: {
-          ...activeAdWhere,
-          ...(authenticityPrisma
-            ? { authenticity: { in: [...authenticityPrisma] } }
-            : {}),
-          ...(conditionPrisma
-            ? { condition: { in: [...conditionPrisma] } }
-            : {}),
-        },
-      },
-      select: {
-        matchMethod: true,
-        ad: {
-          select: {
-            id: true,
-            title: true,
-            url: true,
-            price: true,
-            condition: true,
-            authenticity: true,
-            listingKind: true,
-            lastSeenAt: true,
-            _count: { select: { adSets: true } },
+      prisma.adSet.findMany({
+        where: {
+          legoSetId: legoSet.id,
+          ad: {
+            ...activeAdWhere,
+            ...(authenticityPrisma
+              ? { authenticity: { in: [...authenticityPrisma] } }
+              : {}),
+            ...(conditionPrisma
+              ? { condition: { in: [...conditionPrisma] } }
+              : {}),
           },
         },
-      },
-    }),
-    prisma.adSet.count({
-      where: { legoSetId: legoSet.id, ad: activeAdWhere },
-    }),
-    prisma.adSet.count({
-      where: {
-        legoSetId: legoSet.id,
-        ad: { ...activeAdWhere, authenticity: "REPLICA" },
-      },
-    }),
-    setHunterCompStats(legoSet.id, activeSince, singleSetOnlyForMedian),
-  ]);
+        select: {
+          matchMethod: true,
+          ad: {
+            select: {
+              id: true,
+              title: true,
+              url: true,
+              price: true,
+              condition: true,
+              authenticity: true,
+              listingKind: true,
+              lastSeenAt: true,
+              _count: { select: { adSets: true } },
+            },
+          },
+        },
+      }),
+      prisma.adSet.count({
+        where: { legoSetId: legoSet.id, ad: activeAdWhere },
+      }),
+      prisma.adSet.count({
+        where: {
+          legoSetId: legoSet.id,
+          ad: { ...activeAdWhere, authenticity: "REPLICA" },
+        },
+      }),
+      queryLegoSetMedianPool(legoSet.id, activeSince, singleSetOnlyForMedian),
+    ]);
 
   const now = new Date();
   const staleBefore = listingStaleCutoff(now);
@@ -401,17 +407,12 @@ export async function getLiveMarket(
 
   const dropByAdId = await loadRecentPriceDrops(listingsBase);
 
-  const listings: LiveMarketListing[] = listingsBase.map((row) => ({
+  const listings: LegoSetMarketListing[] = listingsBase.map((row) => ({
     ...row,
     priceDropUah: dropByAdId.get(row.adId) ?? null,
   }));
 
-  const {
-    median,
-    min,
-    pricedCompsForMedian,
-    confidence,
-  } = hunterCompStats;
+  const { median, min, pricedCompsForMedian, confidence } = medianPool;
 
   for (const row of listings) {
     if (
