@@ -21,6 +21,11 @@ import {
   pctBelowMedian,
 } from "./lego-set-median-math.js";
 import { queryLegoSetMedianPool } from "./lego-set-median-pool.js";
+import {
+  AUTHENTICITY_VALUES,
+  CONDITION_VALUES,
+  LISTING_KIND_VALUES,
+} from "../filters/listing-filter-values.js";
 
 export { medianOfSorted, pctBelowMedian };
 
@@ -33,22 +38,13 @@ export {
 export type { LegoSetMarketConfidence, LegoSetMarketSort } from "./lego-set-market-config.js";
 
 export const ALL_AUTHENTICITY: readonly AdAuthenticity[] = [
-  "ORIGINAL",
-  "REPLICA",
-  "UNKNOWN",
+  ...AUTHENTICITY_VALUES,
 ];
 
-export const ALL_CONDITIONS: readonly AdCondition[] = ["NEW", "USED", "UNKNOWN"];
+export const ALL_CONDITIONS: readonly AdCondition[] = [...CONDITION_VALUES];
 
 export const ALL_LISTING_KINDS: readonly AdListingKind[] = [
-  "UNKNOWN",
-  "FULL_KIT",
-  "ACCESSORY",
-  "BOX_ONLY",
-  "INSTRUCTIONS_ONLY",
-  "PART",
-  "PARTS_BY_WEIGHT",
-  "LOT",
+  ...LISTING_KIND_VALUES,
 ];
 
 /** Default authenticity filter on the LEGO set market table (also the median pool). */

@@ -1,71 +1,60 @@
+import { listsEqual, parseCsvParam } from "@lego-hunter/filters/csv-params.js";
 import {
-  DEFAULT_KIND_SELECTED_MARKET,
-  KIND_VALUES,
-  kindQueryValue,
-  type KindValue,
-} from "./browse-filters.js";
+  AUTHENTICITY_VALUES,
+  CONDITION_VALUES,
+  LEGO_SET_MARKET_DEFAULT_AUTHENTICITY,
+  LEGO_SET_MARKET_DEFAULT_CONDITION,
+  LEGO_SET_MARKET_DEFAULT_LISTING_KIND,
+  LISTING_KIND_VALUES,
+  type AuthenticityValue,
+  type ConditionValue,
+  type ListingKindValue,
+} from "@lego-hunter/filters/listing-filter-values.js";
+export {
+  AUTHENTICITY_VALUES as AUTH_VALUES,
+  CONDITION_VALUES as COND_VALUES,
+  type AuthenticityValue as AuthValue,
+  type ConditionValue as CondValue,
+};
 
-export const AUTH_VALUES = ["ORIGINAL", "REPLICA", "UNKNOWN"] as const;
-export const COND_VALUES = ["NEW", "USED", "UNKNOWN"] as const;
-
-export type AuthValue = (typeof AUTH_VALUES)[number];
-export type CondValue = (typeof COND_VALUES)[number];
-
-export const DEFAULT_AUTH_SELECTED: AuthValue[] = ["ORIGINAL", "UNKNOWN"];
-export const DEFAULT_COND_SELECTED: CondValue[] = [...COND_VALUES];
-
-export function parseCsvParam(
-  raw: string | null,
-  allowed: readonly string[],
-  fallback: string[]
-): string[] {
-  if (raw == null || raw === "") {
-    return [...fallback];
-  }
-
-  const parts = raw
-    .split(",")
-    .map((p) => p.trim().toUpperCase())
-    .filter(Boolean);
-
-  return parts.filter((p) => allowed.includes(p));
-}
+export const DEFAULT_AUTH_SELECTED: AuthenticityValue[] = [
+  ...LEGO_SET_MARKET_DEFAULT_AUTHENTICITY,
+];
+export const DEFAULT_COND_SELECTED: ConditionValue[] = [
+  ...LEGO_SET_MARKET_DEFAULT_CONDITION,
+];
 
 export function authFromSearchParams(
   params: URLSearchParams
-): AuthValue[] {
+): AuthenticityValue[] {
   return parseCsvParam(
     params.get("authenticity"),
-    AUTH_VALUES,
-    DEFAULT_AUTH_SELECTED
-  ) as AuthValue[];
+    AUTHENTICITY_VALUES,
+    LEGO_SET_MARKET_DEFAULT_AUTHENTICITY
+  );
 }
 
 export function condFromSearchParams(
   params: URLSearchParams
-): CondValue[] {
+): ConditionValue[] {
   return parseCsvParam(
     params.get("condition"),
-    COND_VALUES,
-    DEFAULT_COND_SELECTED
-  ) as CondValue[];
+    CONDITION_VALUES,
+    LEGO_SET_MARKET_DEFAULT_CONDITION
+  );
 }
 
-export function listsEqual(a: readonly string[], b: readonly string[]): boolean {
-  if (a.length !== b.length) return false;
-  const setB = new Set(b);
-  return a.every((item) => setB.has(item));
-}
-
-export function authenticityQueryValue(selected: AuthValue[]): string | null {
-  if (listsEqual(selected, DEFAULT_AUTH_SELECTED)) {
+export function authenticityQueryValue(
+  selected: AuthenticityValue[]
+): string | null {
+  if (listsEqual(selected, LEGO_SET_MARKET_DEFAULT_AUTHENTICITY)) {
     return null;
   }
   return selected.join(",");
 }
 
-export function conditionQueryValue(selected: CondValue[]): string | null {
-  if (listsEqual(selected, DEFAULT_COND_SELECTED)) {
+export function conditionQueryValue(selected: ConditionValue[]): string | null {
+  if (listsEqual(selected, LEGO_SET_MARKET_DEFAULT_CONDITION)) {
     return null;
   }
   return selected.join(",");
@@ -73,19 +62,20 @@ export function conditionQueryValue(selected: CondValue[]): string | null {
 
 export function kindFromSearchParamsMarket(
   params: URLSearchParams
-): KindValue[] {
+): ListingKindValue[] {
   return parseCsvParam(
     params.get("kind"),
-    KIND_VALUES,
-    DEFAULT_KIND_SELECTED_MARKET
-  ) as KindValue[];
+    LISTING_KIND_VALUES,
+    LEGO_SET_MARKET_DEFAULT_LISTING_KIND
+  );
 }
 
-export function kindQueryValueMarket(selected: KindValue[]): string | null {
-  if (listsEqual(selected, DEFAULT_KIND_SELECTED_MARKET)) {
+export function kindQueryValueMarket(selected: ListingKindValue[]): string | null {
+  if (listsEqual(selected, LEGO_SET_MARKET_DEFAULT_LISTING_KIND)) {
     return null;
   }
-  return kindQueryValue(selected);
+  if (selected.length === LISTING_KIND_VALUES.length) return null;
+  return selected.join(",");
 }
 
 export function formatFilterList(values: string[]): string {

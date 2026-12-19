@@ -1,4 +1,5 @@
 import type { AdAuthenticity } from "../generated/prisma/client.js";
+import { LEGO_SET_MEDIAN_POOL_AUTHENTICITY as LEGO_SET_MEDIAN_POOL_AUTHENTICITY_VALUES } from "../filters/listing-filter-values.js";
 
 /** Default “active listings” window on the LEGO set market page and best-value home block. */
 export const LEGO_SET_MARKET_DEFAULT_ACTIVE_DAYS = 7;
@@ -14,8 +15,7 @@ export const LEGO_SET_MARKET_MIN_COMPS_FOR_MEDIAN = 3;
  * Same pool on the set page summary and `getBestValueKits` (excludes REPLICA).
  */
 export const LEGO_SET_MEDIAN_POOL_AUTHENTICITY: readonly AdAuthenticity[] = [
-  "ORIGINAL",
-  "UNKNOWN",
+  ...LEGO_SET_MEDIAN_POOL_AUTHENTICITY_VALUES,
 ];
 
 export type LegoSetMarketConfidence = "ok" | "low";

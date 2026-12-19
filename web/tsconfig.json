@@ -8,7 +8,12 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    "paths": {
+      "@lego-hunter/filters/*": ["../src/filters/*"],
+      "@set-parts/*": ["../set-parts/web/*"]
+    }
   },
-  "include": ["src"]
+  "include": ["src", "../set-parts/web"],
+  "exclude": ["../set-parts/web/**/*.test.ts"]
 }

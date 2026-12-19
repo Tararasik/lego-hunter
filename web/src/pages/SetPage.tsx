@@ -14,6 +14,7 @@ import {
   KIND_VALUES,
   type KindValue,
 } from "../browse-filters.js";
+import { SetPartsChecklistLink } from "@set-parts/SetPartsChecklistLink.js";
 import {
   AUTH_VALUES,
   authFromSearchParams,
@@ -132,6 +133,7 @@ export function SetPage() {
     <div className="set-page">
       <p className="breadcrumb">
         <Link to="/">Home</Link>
+        {setNumber ? <SetPartsChecklistLink setNumber={setNumber} /> : null}
       </p>
 
       <div className="set-hero">

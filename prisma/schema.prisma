@@ -29,7 +29,6 @@ enum AdCondition {
 }
 
 enum AdListingKind {
-  UNKNOWN
   FULL_KIT
   ACCESSORY
   BOX_ONLY
@@ -79,6 +78,39 @@ model LegoSet {
 
   ads          AdSet[]
   weeklyStats  SetWeeklyStats[]
+  partsCache   LegoSetPartsCache?
+}
+
+// --- set-parts module (see set-parts/README.md) ---
+
+/// Rebrickable set inventory snapshot (API fetch, stored for checklist).
+model LegoSetPartsCache {
+  legoSetId         String   @id
+  rebrickableSetNum String
+  fetchedAt         DateTime
+
+  legoSet LegoSet @relation(fields: [legoSetId], references: [id], onDelete: Cascade)
+  lines   LegoSetPartsCacheLine[]
+}
+
+model LegoSetPartsCacheLine {
+  id                   String  @id @default(cuid())
+  legoSetId            String
+  rebrickableInvPartId Int
+  partNum              String
+  colorId              Int
+  quantity             Int
+  isSpare              Boolean
+  partName             String
+  colorName            String
+  colorRgb             String?
+  imgUrl               String?
+  elementId            String?
+
+  cache LegoSetPartsCache @relation(fields: [legoSetId], references: [legoSetId], onDelete: Cascade)
+
+  @@unique([legoSetId, rebrickableInvPartId])
+  @@index([legoSetId, isSpare])
 }
 
 model AdSet {
