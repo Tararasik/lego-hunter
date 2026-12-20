@@ -1,13 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  mapRebrickablePartRow,
-  type LegoSetPartsLine,
-} from "./lego-set-parts.js";
-import {
   rebrickableSetNumCandidates,
   type RebrickableSetPartJson,
 } from "./rebrickable-api.js";
+import {
+  mapRebrickablePartRow,
+  type LegoSetPartsLine,
+} from "./rebrickable-part-map.js";
 
 describe("rebrickable API URL join", () => {
   it("resolves set paths under /api/v3", () => {

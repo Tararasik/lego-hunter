@@ -1,10 +1,16 @@
 import { prisma } from "../../src/db/prisma.js";
 import {
   fetchAllSetParts,
-  type RebrickableSetPartJson,
   resolveRebrickableSetNum,
   RebrickableApiError,
 } from "./rebrickable-api.js";
+import {
+  mapRebrickablePartRow,
+  type LegoSetPartsLine,
+} from "./rebrickable-part-map.js";
+
+export type { LegoSetPartsLine } from "./rebrickable-part-map.js";
+export { mapRebrickablePartRow } from "./rebrickable-part-map.js";
 
 export class LegoSetPartsError extends Error {
   readonly status: number;
@@ -16,19 +22,6 @@ export class LegoSetPartsError extends Error {
   }
 }
 
-export interface LegoSetPartsLine {
-  rebrickableInvPartId: number;
-  partNum: string;
-  colorId: number;
-  quantity: number;
-  isSpare: boolean;
-  partName: string;
-  colorName: string;
-  colorRgb: string | null;
-  imgUrl: string | null;
-  elementId: string | null;
-}
-
 export interface LegoSetPartsSnapshot {
   setNumber: string;
   rebrickableSetNum: string;
@@ -36,23 +29,6 @@ export interface LegoSetPartsSnapshot {
   fetchedAt: Date;
   fromCache: boolean;
   lines: LegoSetPartsLine[];
-}
-
-export function mapRebrickablePartRow(
-  row: RebrickableSetPartJson
-): LegoSetPartsLine {
-  return {
-    rebrickableInvPartId: row.inv_part_id,
-    partNum: row.part.part_num,
-    colorId: row.color.id,
-    quantity: row.quantity,
-    isSpare: row.is_spare,
-    partName: row.part.name,
-    colorName: row.color.name,
-    colorRgb: row.color.rgb,
-    imgUrl: row.part.part_img_url,
-    elementId: row.element_id,
-  };
 }
 
 function normalizeSetNumberFromApi(setNum: string): string {
