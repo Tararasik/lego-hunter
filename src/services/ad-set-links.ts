@@ -2,11 +2,23 @@ import {
   type LegoSetForMatch,
   type SetMatch,
   matchSetsWithMethods,
+  pickStrongestSetMatches,
 } from "../classifiers/set-matcher.js";
-import { Prisma, SetMatchMethod } from "../generated/prisma/client.js";
+import {
+  type AdAuthenticity,
+  type AdListingKind,
+  Prisma,
+  SetMatchMethod,
+} from "../generated/prisma/client.js";
 import { prisma } from "../db/prisma.js";
 
 type Db = Prisma.TransactionClient | typeof prisma;
+
+/** REPLICA ads keep one AdSet row so browse/set pages are not flooded; classification still sees all matches. */
+export const REPLICA_AD_MAX_SET_LINKS = 1;
+
+/** ACCESSORY ads are not tied to catalog sets (MOC PDFs, frames, etc.). */
+export const ACCESSORY_AD_MAX_SET_LINKS = 0;
 
 export type MatcherCatalog = {
   setNumbers: Set<string>;
@@ -33,14 +45,38 @@ export async function loadSetNumberCatalog(): Promise<Set<string>> {
 function resolveSetMatches(
   title: string,
   description: string,
-  catalog: MatcherCatalog
+  catalog: MatcherCatalog,
+  options?: {
+    authenticity?: AdAuthenticity;
+    listingKind?: AdListingKind;
+  }
 ): SetMatch[] {
-  return matchSetsWithMethods(
+  const matches = matchSetsWithMethods(
     title,
     description,
     catalog.setNumbers,
     catalog.sets
   );
+
+  if (options?.listingKind === "ACCESSORY") {
+    return pickStrongestSetMatches(
+      matches,
+      title,
+      description,
+      ACCESSORY_AD_MAX_SET_LINKS
+    );
+  }
+
+  if (options?.authenticity === "REPLICA") {
+    return pickStrongestSetMatches(
+      matches,
+      title,
+      description,
+      REPLICA_AD_MAX_SET_LINKS
+    );
+  }
+
+  return matches;
 }
 
 function toPrismaMethod(method: SetMatch["method"]): SetMatchMethod {
@@ -53,9 +89,13 @@ async function replaceAdSetLinks(
   adId: string,
   title: string,
   description: string,
-  catalog: MatcherCatalog
+  catalog: MatcherCatalog,
+  options?: {
+    authenticity?: AdAuthenticity;
+    listingKind?: AdListingKind;
+  }
 ): Promise<{ linked: number; removed: number; setNumbers: string[] }> {
-  const matches = resolveSetMatches(title, description, catalog);
+  const matches = resolveSetMatches(title, description, catalog, options);
 
   const sets =
     matches.length === 0
@@ -118,14 +158,19 @@ export async function rematchAdSetLinks(
   adId: string,
   title: string,
   description: string,
-  catalog: MatcherCatalog
+  catalog: MatcherCatalog,
+  options?: {
+    authenticity?: AdAuthenticity;
+    listingKind?: AdListingKind;
+  }
 ): Promise<RematchResult> {
   const result = await replaceAdSetLinks(
     prisma,
     adId,
     title,
     description,
-    catalog
+    catalog,
+    options
   );
 
   return {
@@ -141,14 +186,19 @@ export async function replaceAdSetLinksInTransaction(
   adId: string,
   title: string,
   description: string,
-  catalog: MatcherCatalog
+  catalog: MatcherCatalog,
+  options?: {
+    authenticity?: AdAuthenticity;
+    listingKind?: AdListingKind;
+  }
 ): Promise<number> {
   const result = await replaceAdSetLinks(
     tx,
     adId,
     title,
     description,
-    catalog
+    catalog,
+    options
   );
   return result.linked;
 }
@@ -178,7 +228,13 @@ export async function rematchAllAdSetLinks(
 ): Promise<RematchAllStats> {
   const [ads, existingLinks, legoSets] = await Promise.all([
     prisma.ad.findMany({
-      select: { id: true, title: true, description: true },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        authenticity: true,
+        listingKind: true,
+      },
     }),
     prisma.adSet.findMany({
       select: { id: true, adId: true, legoSetId: true, matchMethod: true },
@@ -195,7 +251,10 @@ export async function rematchAllAdSetLinks(
   const desiredByKey = new Map<string, DesiredLink>();
 
   for (const ad of ads) {
-    const matches = resolveSetMatches(ad.title, ad.description, catalog);
+    const matches = resolveSetMatches(ad.title, ad.description, catalog, {
+      authenticity: ad.authenticity,
+      listingKind: ad.listingKind,
+    });
 
     for (const match of matches) {
       const legoSetId = setNumberToId.get(match.setNumber);

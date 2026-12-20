@@ -14,7 +14,8 @@ import {
   pctBelowMedian,
 } from "./lego-set-market.js";
 
-export const BEST_VALUE_KITS_LIMIT = 24;
+export const BEST_VALUE_KITS_DEFAULT_PAGE_SIZE = 25;
+export const BEST_VALUE_KITS_MAX_PAGE_SIZE = 100;
 /** Listings must be at least this % below set median to appear on the home page. */
 export const MIN_PCT_BELOW_MEDIAN_FOR_BEST_VALUE = 20;
 
@@ -36,11 +37,15 @@ export type BestValueKitsResult = {
   activeDays: number;
   minPctBelowMedian: number;
   kits: BestValueKit[];
+  total: number;
+  limit: number;
+  offset: number;
 };
 
 type BestValueKitOptions = {
   activeSince?: Date;
   limit?: number;
+  offset?: number;
   minPctBelowMedian?: number;
 };
 
@@ -63,6 +68,7 @@ type RawBestValueRow = {
   authenticity: AdAuthenticity;
   condition: AdCondition;
   staleRank: number;
+  total: number;
 };
 
 /**
@@ -74,7 +80,8 @@ export async function getBestValueKits(
 ): Promise<BestValueKitsResult> {
   const activeSince = options.activeSince ?? activeSinceDefault();
   const activeDays = activeDaysBetween(activeSince);
-  const limit = options.limit ?? BEST_VALUE_KITS_LIMIT;
+  const limit = options.limit ?? BEST_VALUE_KITS_DEFAULT_PAGE_SIZE;
+  const offset = options.offset ?? 0;
   const minPctBelowMedian =
     options.minPctBelowMedian ?? MIN_PCT_BELOW_MEDIAN_FOR_BEST_VALUE;
   const staleBefore = listingStaleCutoff();
@@ -141,26 +148,47 @@ export async function getBestValueKits(
         rd.stale_rank
       FROM ranked_deals rd
       ORDER BY rd."legoSetId", rd.stale_rank, rd.pct_below DESC, rd.price ASC
+    ),
+    best_value_page AS (
+      SELECT
+        ls."setNumber",
+        ls."nameEn",
+        ls."imageUrl",
+        b.ad_id AS ad_id,
+        b.price,
+        b.median,
+        b.title,
+        b.url,
+        b.authenticity,
+        b.condition,
+        b.stale_rank,
+        b.pct_below,
+        COUNT(*) OVER ()::int AS total
+      FROM best_per_set b
+      INNER JOIN "LegoSet" ls ON ls.id = b."legoSetId"
+      WHERE b.pct_below >= ${minPctBelowMedian}
+      ORDER BY b.stale_rank, b.pct_below DESC, b.price ASC
+      LIMIT ${limit}
+      OFFSET ${offset}
     )
     SELECT
-      ls."setNumber",
-      ls."nameEn",
-      ls."imageUrl",
-      b.ad_id AS "adId",
-      b.price,
-      b.median,
-      b.title,
-      b.url,
-      b.authenticity,
-      b.condition,
-      b.stale_rank AS "staleRank",
-      b.pct_below AS "pctBelowMedian"
-    FROM best_per_set b
-    INNER JOIN "LegoSet" ls ON ls.id = b."legoSetId"
-    WHERE b.pct_below >= ${minPctBelowMedian}
-    ORDER BY b.stale_rank, b.pct_below DESC, b.price ASC
-    LIMIT ${limit}
+      "setNumber",
+      "nameEn",
+      "imageUrl",
+      ad_id AS "adId",
+      price,
+      median,
+      title,
+      url,
+      authenticity,
+      condition,
+      stale_rank AS "staleRank",
+      pct_below AS "pctBelowMedian",
+      total
+    FROM best_value_page
   `;
+
+  const total = rows[0]?.total ?? 0;
 
   const kits: BestValueKit[] = rows.map((row) => ({
     setNumber: row.setNumber,
@@ -176,5 +204,5 @@ export async function getBestValueKits(
     condition: row.condition,
   }));
 
-  return { activeDays, minPctBelowMedian, kits };
+  return { activeDays, minPctBelowMedian, kits, total, limit, offset };
 }

@@ -1,41 +1,59 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import type { BestValueKitJson } from "../api-types.js";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import type { BestValueKitJson, BestValueKitsJson } from "../api-types.js";
 import { formatPctBelow, formatUah } from "../format.js";
+
+const BEST_VALUE_PAGE_SIZE = 25;
 
 export function HomePage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [setNumber, setSetNumber] = useState("");
   const [bestValue, setBestValue] = useState<BestValueKitJson[]>([]);
   const [bestValueMeta, setBestValueMeta] = useState<{
     activeDays: number;
     minPctBelowMedian: number;
+    total: number;
+    limit: number;
+    offset: number;
   } | null>(null);
+  const [loadingBestValue, setLoadingBestValue] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const offset = Number(searchParams.get("offset") ?? "0");
+  const limit = Number(searchParams.get("limit") ?? String(BEST_VALUE_PAGE_SIZE));
+  const safeOffset = Number.isFinite(offset) && offset >= 0 ? offset : 0;
+  const safeLimit =
+    Number.isFinite(limit) && limit > 0 ? limit : BEST_VALUE_PAGE_SIZE;
+
   useEffect(() => {
-    fetch("/api/kits/best-value")
+    const params = new URLSearchParams({
+      limit: String(safeLimit),
+      offset: String(safeOffset),
+    });
+    setLoadingBestValue(true);
+    fetch(`/api/kits/best-value?${params}`)
       .then((res) => res.json())
-      .then(
-        (data: {
-          kits: BestValueKitJson[];
-          activeDays: number;
-          minPctBelowMedian: number;
-        }) => {
-          setBestValue(data.kits ?? []);
-          if (data.activeDays != null && data.minPctBelowMedian != null) {
-            setBestValueMeta({
-              activeDays: data.activeDays,
-              minPctBelowMedian: data.minPctBelowMedian,
-            });
-          }
+      .then((data: BestValueKitsJson) => {
+        setBestValue(data.kits ?? []);
+        if (data.activeDays != null && data.minPctBelowMedian != null) {
+          setBestValueMeta({
+            activeDays: data.activeDays,
+            minPctBelowMedian: data.minPctBelowMedian,
+            total: data.total ?? 0,
+            limit: data.limit ?? safeLimit,
+            offset: data.offset ?? safeOffset,
+          });
+        } else {
+          setBestValueMeta(null);
         }
-      )
+      })
       .catch(() => {
         setBestValue([]);
         setBestValueMeta(null);
-      });
-  }, []);
+      })
+      .finally(() => setLoadingBestValue(false));
+  }, [safeLimit, safeOffset]);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -46,6 +64,41 @@ export function HomePage() {
     }
     setError(null);
     navigate(`/sets/${trimmed}?days=7`);
+  }
+
+  const canPrev = safeOffset > 0;
+  const canNext =
+    bestValueMeta != null && safeOffset + safeLimit < bestValueMeta.total;
+
+  function bestValuePager(className?: string) {
+    return (
+      <div className={className ? `browse-pager ${className}` : "browse-pager"}>
+        <button
+          type="button"
+          disabled={!canPrev || loadingBestValue}
+          onClick={() => {
+            const next = new URLSearchParams(searchParams);
+            next.set("limit", String(BEST_VALUE_PAGE_SIZE));
+            next.set("offset", String(Math.max(0, safeOffset - safeLimit)));
+            setSearchParams(next);
+          }}
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          disabled={!canNext || loadingBestValue}
+          onClick={() => {
+            const next = new URLSearchParams(searchParams);
+            next.set("limit", String(BEST_VALUE_PAGE_SIZE));
+            next.set("offset", String(safeOffset + safeLimit));
+            setSearchParams(next);
+          }}
+        >
+          Next
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -71,7 +124,11 @@ export function HomePage() {
         {error ? <p className="error">{error}</p> : null}
       </form>
 
-      {bestValue.length > 0 ? (
+      {loadingBestValue && bestValue.length === 0 ? (
+        <p className="muted">Loading best value kits…</p>
+      ) : null}
+
+      {bestValue.length > 0 || (bestValueMeta != null && bestValueMeta.total > 0) ? (
         <section className="popular best-value">
           <h2>Best value kits</h2>
           <p className="muted popular-note">
@@ -79,6 +136,21 @@ export function HomePage() {
               ? `Single-set listings at least ${bestValueMeta.minPctBelowMedian}% under the ${bestValueMeta.activeDays}-day median; % vs median (original + unknown, 3+ comps).`
               : "Listings well below their set median."}
           </p>
+
+          {bestValueMeta ? (
+            <p className="muted browse-meta">
+              {bestValueMeta.total.toLocaleString("uk-UA")} set(s) · showing{" "}
+              {bestValue.length > 0 ? bestValueMeta.offset + 1 : 0}–
+              {bestValueMeta.offset + bestValue.length}
+            </p>
+          ) : null}
+
+          {bestValuePager()}
+
+          {bestValue.length === 0 && !loadingBestValue ? (
+            <p className="muted">No kits on this page.</p>
+          ) : null}
+
           <ul className="popular-grid">
             {bestValue.map((kit) => (
               <li key={kit.adId}>
@@ -129,6 +201,8 @@ export function HomePage() {
               </li>
             ))}
           </ul>
+
+          {bestValuePager("best-value-pager-bottom")}
         </section>
       ) : null}
     </div>

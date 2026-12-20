@@ -123,7 +123,8 @@ async function upsertListing(
       adId,
       listing.title,
       listing.description,
-      catalog
+      catalog,
+      { authenticity, listingKind }
     );
 
     return { kind, priceChanged, adSetLinks };

@@ -12,6 +12,7 @@ export default function App() {
           LEGO Hunter · OLX UA
         </Link>
         <nav className="site-nav">
+          <Link to="/">Home</Link>
           <Link to="/browse">Browse</Link>
           <Link to="/parts">Parts</Link>
         </nav>

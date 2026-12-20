@@ -4,14 +4,22 @@ OLX Ukraine LEGO Technic hunter — sync, match, classify, live market UI.
 
 ## Local dev
 
+Uses **production Postgres** from your laptop (same data as the deployed site). Copy `.env.example` → `.env`, then fill values from **Railway → postgres → Connect** (public **TCP proxy** host/port plus `PGUSER` / `PGPASSWORD` / `PGDATABASE`). Do not commit `.env`.
+
 ```bash
 npm install
-npx prisma migrate deploy
-npm run import:rebrickable   # first time / catalog refresh
+npm run db:migrate           # applies migrations to prod — be deliberate
 npm run dev                  # API :3001 + Vite
 ```
 
-Requires Postgres env vars expected by `src/db/prisma.ts` (see Railway link below for the same names on hosted Postgres).
+Treat the DB as production: avoid `prisma migrate dev`, destructive seeds, and heavy `sync:full` locally (cron on Railway handles harvest).
+
+Optional one-offs with Railway-injected env (no `.env` required):
+
+```bash
+railway run --service web npm run import:rebrickable
+railway run --service web npm run reauthenticity -- --dry-run
+```
 
 For the **parts checklist** (`set-parts/` — Rebrickable API + DB cache), add a [Rebrickable API key](https://rebrickable.com/api/) to `.env`:
 

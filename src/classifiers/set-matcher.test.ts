@@ -4,6 +4,7 @@ import {
   extractSetNumberCandidates,
   matchSetsWithMethods,
   normalizeSetNumber,
+  pickStrongestSetMatches,
   shouldSkipBroadMatching,
 } from "./set-matcher.js";
 import { TEST_MATCHER_CATALOG } from "./test-catalog.js";
@@ -82,5 +83,33 @@ describe("matchSetsWithMethods", () => {
       sets
     );
     assert.equal(matches.length, 0);
+  });
+});
+
+describe("pickStrongestSetMatches", () => {
+  it("keeps one match, preferring set number and text order", () => {
+    const matches = matchSetsWithMethods(
+      "репліка 42096 та 42154",
+      "",
+      setNumbers,
+      sets
+    );
+    assert.equal(matches.length, 2);
+
+    const capped = pickStrongestSetMatches(matches, "репліка 42096 та 42154", "", 1);
+    assert.deepEqual(capped, [{ setNumber: "42096", method: "SET_NUMBER" }]);
+  });
+
+  it("prefers set number over alias when capping", () => {
+    const capped = pickStrongestSetMatches(
+      [
+        { setNumber: "42096", method: "ALIAS" },
+        { setNumber: "42154", method: "SET_NUMBER" },
+      ],
+      "42154 Porsche",
+      "",
+      1
+    );
+    assert.deepEqual(capped, [{ setNumber: "42154", method: "SET_NUMBER" }]);
   });
 });

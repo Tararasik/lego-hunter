@@ -191,6 +191,44 @@ export function matchSetsWithMethods(
   }));
 }
 
+/**
+ * Keep the strongest link(s) when an ad must not fan out to many catalog sets
+ * (e.g. REPLICA listings that hit many alias/set-number tokens).
+ */
+export function pickStrongestSetMatches(
+  matches: SetMatch[],
+  title: string,
+  description: string,
+  max: number
+): SetMatch[] {
+  if (matches.length <= max) {
+    return matches;
+  }
+
+  const raw = `${title} ${description}`;
+  const numberOrder = extractSetNumberCandidates(raw);
+  const orderIndex = new Map(
+    numberOrder.map((setNumber, index) => [setNumber, index] as const)
+  );
+
+  const sorted = [...matches].sort((a, b) => {
+    const rankDiff = METHOD_RANK[b.method] - METHOD_RANK[a.method];
+    if (rankDiff !== 0) {
+      return rankDiff;
+    }
+
+    const aIndex = orderIndex.get(a.setNumber) ?? Number.MAX_SAFE_INTEGER;
+    const bIndex = orderIndex.get(b.setNumber) ?? Number.MAX_SAFE_INTEGER;
+    if (aIndex !== bIndex) {
+      return aIndex - bIndex;
+    }
+
+    return a.setNumber.localeCompare(b.setNumber);
+  });
+
+  return sorted.slice(0, max);
+}
+
 /** Set numbers only (legacy). */
 export function matchSetsToCatalog(
   title: string,

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import type { LegoSetMarketSnapshotJson } from "../api-types.js";
 import { FilterCheckboxes } from "../components/FilterCheckboxes.js";
 import { AuthenticityBadge } from "../components/AuthenticityBadge.js";
@@ -114,7 +114,6 @@ export function SetPage() {
     return (
       <div className="error-block">
         <p className="error">{error}</p>
-        <Link to="/">← Back</Link>
       </div>
     );
   }
@@ -131,10 +130,11 @@ export function SetPage() {
 
   return (
     <div className="set-page">
-      <p className="breadcrumb">
-        <Link to="/">Home</Link>
-        {setNumber ? <SetPartsChecklistLink setNumber={setNumber} /> : null}
-      </p>
+      {setNumber ? (
+        <p className="breadcrumb">
+          <SetPartsChecklistLink setNumber={setNumber} />
+        </p>
+      ) : null}
 
       <div className="set-hero">
         {set.imageUrl ? (

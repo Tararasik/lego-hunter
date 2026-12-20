@@ -60,6 +60,15 @@ export type BestValueKitJson = {
   condition: string;
 };
 
+export type BestValueKitsJson = {
+  kits: BestValueKitJson[];
+  activeDays: number;
+  minPctBelowMedian: number;
+  total: number;
+  limit: number;
+  offset: number;
+};
+
 export type BrowseListingsJson = {
   filters: {
     activeSince: string;

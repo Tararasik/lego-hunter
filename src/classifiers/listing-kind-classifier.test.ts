@@ -42,6 +42,12 @@ const CASES: Case[] = [
     expected: "ACCESSORY",
   },
   {
+    title:
+      "Рамка для LEGO Technic Ford F-150 Raptor 42126 Форд Раптор Лего Техник",
+    description: "",
+    expected: "ACCESSORY",
+  },
+  {
     title: "Продаю одним лотом technic",
     description: "Два набори разом",
     expected: "LOT",

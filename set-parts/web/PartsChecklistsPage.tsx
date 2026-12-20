@@ -93,10 +93,6 @@ export function PartsChecklistsPage() {
 
   return (
     <div className="parts-checklists-page">
-      <p className="breadcrumb">
-        <Link to="/">Home</Link>
-      </p>
-
       <h1>Parts checklists</h1>
       <p className="muted browse-intro">
         Sets with saved progress in this browser. Open a set to edit counts on
