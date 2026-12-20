@@ -128,10 +128,6 @@ export function BrowsePage() {
 
   return (
     <div className="browse-page">
-      <p className="breadcrumb">
-        <Link to="/">Home</Link>
-      </p>
-
       <h1>Browse listings</h1>
       <p className="muted browse-intro">
         One row per ad–set link (or unlinked ads). Inspect classifier and matcher

@@ -116,6 +116,10 @@ a {
   opacity: 0.45;
 }
 
+.best-value-pager-bottom {
+  margin-top: 1rem;
+}
+
 .browse-title {
   max-width: 28rem;
   font-size: 0.85rem;

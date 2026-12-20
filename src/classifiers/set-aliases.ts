@@ -22,15 +22,6 @@ export const SET_ALIAS_RULES: ReadonlyArray<{
     patterns: [/ferrari\s+488\s+gte/i, /488\s+gte/i],
   },
   {
-    setNumber: "42158",
-    patterns: [
-      /perseverance/i,
-      /персеверанс/i,
-      /mars\s+rover/i,
-      /марсоход/i,
-    ],
-  },
-  {
     setNumber: "42115",
     patterns: [/lamborghini\s+si[aá]n/i, /sian\s+fkp/i],
   },

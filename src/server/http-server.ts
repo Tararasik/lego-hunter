@@ -4,7 +4,11 @@ import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { prisma } from "../db/prisma.js";
 import { browseListings } from "../services/browse-listings.js";
-import { getBestValueKits } from "../services/best-value-kits.js";
+import {
+  BEST_VALUE_KITS_DEFAULT_PAGE_SIZE,
+  BEST_VALUE_KITS_MAX_PAGE_SIZE,
+  getBestValueKits,
+} from "../services/best-value-kits.js";
 import { getLegoSetMarketSnapshot } from "../services/lego-set-market.js";
 import { BrowseQueryError, browseOptionsFromSearchParams } from "./browse-query.js";
 import {
@@ -61,11 +65,41 @@ async function handleApi(
       activeSince.setDate(activeSince.getDate() - days);
     }
 
-    const result = await getBestValueKits({ activeSince });
+    const limitRaw = searchParams.get("limit");
+    const offsetRaw = searchParams.get("offset");
+    let limit = BEST_VALUE_KITS_DEFAULT_PAGE_SIZE;
+    let offset = 0;
+
+    if (limitRaw != null && limitRaw !== "") {
+      limit = Number(limitRaw);
+      if (
+        !Number.isInteger(limit) ||
+        limit < 1 ||
+        limit > BEST_VALUE_KITS_MAX_PAGE_SIZE
+      ) {
+        sendJson(res, 400, {
+          error: `"limit" must be an integer from 1 to ${BEST_VALUE_KITS_MAX_PAGE_SIZE}`,
+        });
+        return;
+      }
+    }
+
+    if (offsetRaw != null && offsetRaw !== "") {
+      offset = Number(offsetRaw);
+      if (!Number.isInteger(offset) || offset < 0) {
+        sendJson(res, 400, { error: '"offset" must be a non-negative integer' });
+        return;
+      }
+    }
+
+    const result = await getBestValueKits({ activeSince, limit, offset });
     sendJson(res, 200, {
       activeDays: result.activeDays,
       minPctBelowMedian: result.minPctBelowMedian,
       kits: result.kits,
+      total: result.total,
+      limit: result.limit,
+      offset: result.offset,
     });
     return;
   }

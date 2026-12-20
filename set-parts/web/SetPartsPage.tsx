@@ -134,8 +134,6 @@ export function SetPartsPage() {
   return (
     <div className="set-parts-page">
       <p className="breadcrumb">
-        <Link to="/">Home</Link>
-        {" · "}
         <Link to="/parts">All checklists</Link>
         {" · "}
         <Link to={`/sets/${setNumber}`}>Market</Link>
