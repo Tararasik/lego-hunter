@@ -11,7 +11,9 @@ const BUILD_PLACEHOLDER =
 
 /** `prisma init` leaves this in .env; must not beat Railway PG* vars. */
 function isPrismaInitPlaceholder(url: string): boolean {
-  return /localhost:5432\/mydb/i.test(url) && /johndoe|randompassword/i.test(url);
+  return (
+    /localhost:5432\/mydb/i.test(url) && /johndoe|randompassword/i.test(url)
+  );
 }
 
 /**
@@ -58,13 +60,7 @@ function urlViaTcpProxy(
 export function postgresConnectionString(options?: {
   allowPlaceholder?: boolean;
 }): string {
-  const {
-    PGUSER,
-    PGPASSWORD,
-    PGDATABASE,
-    PGHOST,
-    PGPORT,
-  } = process.env;
+  const { PGUSER, PGPASSWORD, PGDATABASE, PGHOST, PGPORT } = process.env;
 
   const direct = process.env.DATABASE_URL?.trim();
   const validDirect = Boolean(direct && !isPrismaInitPlaceholder(direct));
@@ -91,11 +87,7 @@ export function postgresConnectionString(options?: {
   let host = PGHOST ?? process.env.RAILWAY_TCP_PROXY_DOMAIN;
   let port = PGPORT ?? process.env.RAILWAY_TCP_PROXY_PORT ?? "5432";
 
-  if (
-    host &&
-    isPrivateRailwayHost(host) &&
-    !canUsePrivateRailwayNetwork()
-  ) {
+  if (host && isPrivateRailwayHost(host) && !canUsePrivateRailwayNetwork()) {
     const tcp = tcpProxyEndpoint();
     if (tcp) {
       host = tcp.host;
@@ -104,10 +96,7 @@ export function postgresConnectionString(options?: {
   }
 
   if (PGUSER && PGPASSWORD && PGDATABASE && host) {
-    if (
-      isPrivateRailwayHost(host) &&
-      !canUsePrivateRailwayNetwork()
-    ) {
+    if (isPrivateRailwayHost(host) && !canUsePrivateRailwayNetwork()) {
       const proxied = urlViaTcpProxy(PGUSER, PGPASSWORD, PGDATABASE);
       if (proxied) return proxied;
       if (options?.allowPlaceholder) {
