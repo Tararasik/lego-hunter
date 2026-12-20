@@ -1,6 +1,5 @@
 const KIND_LABELS: Record<string, string> = {
   FULL_KIT: "",
-  UNKNOWN: "Unclear",
   ACCESSORY: "Accessory",
   BOX_ONLY: "Box only",
   INSTRUCTIONS_ONLY: "Instructions",

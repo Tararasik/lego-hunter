@@ -13,6 +13,10 @@ import {
   normalizeSetNumberParam,
 } from "./market-query.js";
 import { legoSetMarketSnapshotToJson } from "./serialize-snapshot.js";
+import {
+  LegoSetPartsError,
+  tryHandleSetPartsApi,
+} from "../../set-parts/server/http.js";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const repoRoot = join(__dirname, "../..");
@@ -82,6 +86,10 @@ async function handleApi(
     return;
   }
 
+  if (await tryHandleSetPartsApi(pathname, searchParams, res, sendJson)) {
+    return;
+  }
+
   sendJson(res, 404, { error: "Not found" });
 }
 
@@ -146,6 +154,11 @@ export function startHttpServer() {
       }
 
       if (error instanceof BrowseQueryError) {
+        sendJson(res, error.status, { error: error.message });
+        return;
+      }
+
+      if (error instanceof LegoSetPartsError) {
         sendJson(res, error.status, { error: error.message });
         return;
       }

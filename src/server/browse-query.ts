@@ -4,24 +4,22 @@ import type {
   AdListingKind,
   SetMatchMethod,
 } from "../generated/prisma/client.js";
+import { parseCsvParam } from "../filters/csv-params.js";
+import {
+  AUTHENTICITY_VALUES,
+  BROWSE_DEFAULT_AUTHENTICITY,
+  BROWSE_DEFAULT_CONDITION,
+  BROWSE_DEFAULT_LISTING_KIND,
+  BROWSE_DEFAULT_MATCH_METHOD,
+  BROWSE_SORT_VALUES,
+  CONDITION_VALUES,
+  LISTING_KIND_VALUES,
+  SET_MATCH_METHOD_VALUES,
+  type BrowseSortValue,
+} from "../filters/listing-filter-values.js";
 import { listingStaleCutoff } from "../services/lego-set-market.js";
 
-const AUTH = ["ORIGINAL", "REPLICA", "UNKNOWN"] as const;
-const COND = ["NEW", "USED", "UNKNOWN"] as const;
-const KIND = [
-  "FULL_KIT",
-  "UNKNOWN",
-  "ACCESSORY",
-  "BOX_ONLY",
-  "INSTRUCTIONS_ONLY",
-  "PART",
-  "PARTS_BY_WEIGHT",
-  "LOT",
-] as const;
-const MATCH = ["SET_NUMBER", "ALIAS", "NAME"] as const;
-const SORT = ["seen_desc", "price_asc", "price_desc", "title_asc"] as const;
-
-export type BrowseSort = (typeof SORT)[number];
+export type BrowseSort = BrowseSortValue;
 
 export type BrowseListingsQuery = {
   activeSince: Date;
@@ -39,22 +37,6 @@ export type BrowseListingsQuery = {
   offset: number;
   sort: BrowseSort;
 };
-
-function parseCsv<T extends string>(
-  raw: string | null,
-  allowed: readonly T[],
-  fallback: readonly T[]
-): T[] {
-  if (raw == null || raw === "") {
-    return [...fallback];
-  }
-  const parts = raw
-    .split(",")
-    .map((p) => p.trim().toUpperCase())
-    .filter(Boolean);
-  const picked = parts.filter((p): p is T => allowed.includes(p as T));
-  return picked.length > 0 ? picked : [...fallback];
-}
 
 export class BrowseQueryError extends Error {
   readonly status: number;
@@ -84,7 +66,7 @@ export function browseOptionsFromSearchParams(
   const offset = Math.max(0, Number(offsetRaw) || 0);
 
   const sortRaw = params.get("sort") ?? "seen_desc";
-  const sort = SORT.includes(sortRaw as BrowseSort)
+  const sort = (BROWSE_SORT_VALUES as readonly string[]).includes(sortRaw)
     ? (sortRaw as BrowseSort)
     : "seen_desc";
 
@@ -98,10 +80,26 @@ export function browseOptionsFromSearchParams(
   return {
     activeSince,
     activeDays: days,
-    authenticity: parseCsv(params.get("authenticity"), AUTH, AUTH),
-    condition: parseCsv(params.get("condition"), COND, COND),
-    listingKind: parseCsv(params.get("kind"), KIND, KIND),
-    matchMethod: parseCsv(params.get("match"), MATCH, MATCH),
+    authenticity: parseCsvParam(
+      params.get("authenticity"),
+      AUTHENTICITY_VALUES,
+      BROWSE_DEFAULT_AUTHENTICITY
+    ) as AdAuthenticity[],
+    condition: parseCsvParam(
+      params.get("condition"),
+      CONDITION_VALUES,
+      BROWSE_DEFAULT_CONDITION
+    ) as AdCondition[],
+    listingKind: parseCsvParam(
+      params.get("kind"),
+      LISTING_KIND_VALUES,
+      BROWSE_DEFAULT_LISTING_KIND
+    ) as AdListingKind[],
+    matchMethod: parseCsvParam(
+      params.get("match"),
+      SET_MATCH_METHOD_VALUES,
+      BROWSE_DEFAULT_MATCH_METHOD
+    ) as SetMatchMethod[],
     setNumber,
     titleQuery,
     unlinkedOnly: params.get("unlinked") === "1",

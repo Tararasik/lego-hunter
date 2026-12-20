@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --import tsx --test 'src/**/*.test.ts'",
+    "test": "node --import tsx --test 'src/**/*.test.ts' 'set-parts/**/*.test.ts'",
     "dev": "concurrently -n api,web -c blue,green \"npm run api:dev\" \"npm run web:dev\"",
     "api:dev": "tsx watch src/scripts/api-dev.ts",
     "web:dev": "vite --config web/vite.config.ts",
@@ -13,6 +13,7 @@
     "start": "tsx src/scripts/api-dev.ts",
     "start:web": "npm run start",
     "import:rebrickable": "tsx src/importers/rebrickable.ts",
+    "cache:set-parts": "tsx set-parts/scripts/cache-set-parts.ts",
     "reauthenticity": "tsx src/scripts/reauthenticity.ts",
     "relisting-kind": "tsx src/scripts/relisting-kind.ts",
     "replica-flood-report": "tsx src/scripts/replica-flood-report.ts",

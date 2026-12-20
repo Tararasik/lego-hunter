@@ -1,73 +1,75 @@
-import { listsEqual, parseCsvParam } from "./market-filters.js";
+import {
+  listsEqual,
+  parseCsvParam,
+} from "@lego-hunter/filters/csv-params.js";
+import {
+  AUTHENTICITY_VALUES,
+  BROWSE_DEFAULT_AUTHENTICITY,
+  BROWSE_DEFAULT_CONDITION,
+  BROWSE_DEFAULT_LISTING_KIND,
+  BROWSE_DEFAULT_MATCH_METHOD,
+  BROWSE_SORT_VALUES,
+  CONDITION_VALUES,
+  LISTING_KIND_VALUES,
+  SET_MATCH_METHOD_VALUES,
+  type BrowseSortValue,
+  type ListingKindValue,
+  type SetMatchMethodValue,
+} from "@lego-hunter/filters/listing-filter-values.js";
 
-export const KIND_VALUES = [
-  "FULL_KIT",
-  "UNKNOWN",
-  "ACCESSORY",
-  "BOX_ONLY",
-  "INSTRUCTIONS_ONLY",
-  "PART",
-  "PARTS_BY_WEIGHT",
-  "LOT",
-] as const;
+export {
+  LISTING_KIND_VALUES as KIND_VALUES,
+  SET_MATCH_METHOD_VALUES as MATCH_VALUES,
+  BROWSE_SORT_VALUES as SORT_VALUES,
+  type ListingKindValue as KindValue,
+  type SetMatchMethodValue as MatchValue,
+  type BrowseSortValue as SortValue,
+};
 
-export const MATCH_VALUES = ["SET_NUMBER", "ALIAS", "NAME"] as const;
-
-export const SORT_VALUES = [
-  "seen_desc",
-  "price_asc",
-  "price_desc",
-  "title_asc",
-] as const;
-
-export type KindValue = (typeof KIND_VALUES)[number];
-export type MatchValue = (typeof MATCH_VALUES)[number];
-export type SortValue = (typeof SORT_VALUES)[number];
-
-export const ALL_AUTH_SELECTED = ["ORIGINAL", "REPLICA", "UNKNOWN"] as const;
-export const ALL_KIND_SELECTED: KindValue[] = [...KIND_VALUES];
-
-/** Set market table: same pool as median / best-value comps. */
-export const DEFAULT_KIND_SELECTED_MARKET: KindValue[] = [
-  "FULL_KIT",
-  "UNKNOWN",
+export const ALL_AUTH_SELECTED = AUTHENTICITY_VALUES;
+export const ALL_KIND_SELECTED: ListingKindValue[] = [...LISTING_KIND_VALUES];
+export const ALL_MATCH_SELECTED: SetMatchMethodValue[] = [
+  ...SET_MATCH_METHOD_VALUES,
 ];
-export const ALL_MATCH_SELECTED: MatchValue[] = [...MATCH_VALUES];
 
-export function kindFromSearchParams(params: URLSearchParams): KindValue[] {
+export {
+  LEGO_SET_MARKET_DEFAULT_LISTING_KIND as DEFAULT_KIND_SELECTED_MARKET,
+} from "@lego-hunter/filters/listing-filter-values.js";
+
+export function kindFromSearchParams(params: URLSearchParams): ListingKindValue[] {
   return parseCsvParam(
     params.get("kind"),
-    KIND_VALUES,
-    ALL_KIND_SELECTED
-  ) as KindValue[];
+    LISTING_KIND_VALUES,
+    BROWSE_DEFAULT_LISTING_KIND
+  );
 }
 
-export function matchFromSearchParams(params: URLSearchParams): MatchValue[] {
+export function matchFromSearchParams(
+  params: URLSearchParams
+): SetMatchMethodValue[] {
   return parseCsvParam(
     params.get("match"),
-    MATCH_VALUES,
-    ALL_MATCH_SELECTED
-  ) as MatchValue[];
+    SET_MATCH_METHOD_VALUES,
+    BROWSE_DEFAULT_MATCH_METHOD
+  );
 }
 
-export function kindQueryValue(selected: KindValue[]): string | null {
-  if (selected.length === KIND_VALUES.length) return null;
+export function kindQueryValue(selected: ListingKindValue[]): string | null {
+  if (selected.length === LISTING_KIND_VALUES.length) return null;
   return selected.join(",");
 }
 
-export function matchQueryValue(selected: MatchValue[]): string | null {
-  if (selected.length === MATCH_VALUES.length) return null;
+export function matchQueryValue(selected: SetMatchMethodValue[]): string | null {
+  if (selected.length === SET_MATCH_METHOD_VALUES.length) return null;
   return selected.join(",");
 }
 
 /** Browse defaults: show everything (unlike set market page defaults). */
-export function authFromSearchParamsBrowse(
-  params: URLSearchParams
-): string[] {
+export function authFromSearchParamsBrowse(params: URLSearchParams): string[] {
   return parseCsvParam(
     params.get("authenticity"),
-    ALL_AUTH_SELECTED,
-    [...ALL_AUTH_SELECTED]
+    AUTHENTICITY_VALUES,
+    BROWSE_DEFAULT_AUTHENTICITY
   );
 }
 
@@ -75,18 +77,16 @@ export function authFromSearchParamsBrowse(
 export function authenticityQueryValueBrowse(
   selected: readonly string[]
 ): string | null {
-  if (listsEqual(selected, ALL_AUTH_SELECTED)) {
+  if (listsEqual(selected, AUTHENTICITY_VALUES)) {
     return null;
   }
   return selected.join(",");
 }
 
-export function condFromSearchParamsBrowse(
-  params: URLSearchParams
-): string[] {
+export function condFromSearchParamsBrowse(params: URLSearchParams): string[] {
   return parseCsvParam(
     params.get("condition"),
-    ["NEW", "USED", "UNKNOWN"],
-    ["NEW", "USED", "UNKNOWN"]
+    CONDITION_VALUES,
+    BROWSE_DEFAULT_CONDITION
   );
 }

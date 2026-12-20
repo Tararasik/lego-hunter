@@ -1,42 +1,20 @@
 import type { AdListingKind } from "../generated/prisma/client.js";
 import { classifyListingKind } from "../classifiers/listing-kind-classifier.js";
 import { prisma } from "../db/prisma.js";
+import { LISTING_KIND_VALUES } from "../filters/listing-filter-values.js";
 
-const KIND_LABELS = [
-  "UNKNOWN",
-  "FULL_KIT",
-  "ACCESSORY",
-  "BOX_ONLY",
-  "INSTRUCTIONS_ONLY",
-  "PART",
-  "PARTS_BY_WEIGHT",
-  "LOT",
-] as const satisfies readonly AdListingKind[];
+const KIND_LABELS = LISTING_KIND_VALUES as readonly AdListingKind[];
 
 function emptyCounts(): Record<AdListingKind, number> {
-  return {
-    UNKNOWN: 0,
-    FULL_KIT: 0,
-    ACCESSORY: 0,
-    BOX_ONLY: 0,
-    INSTRUCTIONS_ONLY: 0,
-    PART: 0,
-    PARTS_BY_WEIGHT: 0,
-    LOT: 0,
-  };
+  return Object.fromEntries(
+    KIND_LABELS.map((kind) => [kind, 0])
+  ) as Record<AdListingKind, number>;
 }
 
 function emptyIdBuckets(): Record<AdListingKind, string[]> {
-  return {
-    UNKNOWN: [],
-    FULL_KIT: [],
-    ACCESSORY: [],
-    BOX_ONLY: [],
-    INSTRUCTIONS_ONLY: [],
-    PART: [],
-    PARTS_BY_WEIGHT: [],
-    LOT: [],
-  };
+  return Object.fromEntries(
+    KIND_LABELS.map((kind) => [kind, [] as string[]])
+  ) as Record<AdListingKind, string[]>;
 }
 
 function countByKind(values: readonly AdListingKind[]) {
