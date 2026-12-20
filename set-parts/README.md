@@ -18,11 +18,3 @@ Host app wiring:
 Routes: **`/parts`** (all sets with saved checklist in this browser), **`/sets/:setNumber/parts`** (one checklist).
 
 Env: `REBRICKABLE_API_KEY`. Prefetch: `npm run cache:set-parts -- <setNumber>…`
-
-**Import another site’s checklist:** open `/sets/<setNumber>/parts` (inventory must be cached), use **Import checklist JSON**. JSON may be an **array** (duplicate/empty copies of the same set are merged; highest `found` wins). Or offline:
-
-```bash
-npm run convert:checklist -- /path/to/export.json
-```
-
-Paste the printed `localStorage.setItem(...)` lines into the browser console on `localhost:5173` (needs `REBRICKABLE_API_KEY` + DB cache for each set).

@@ -14,7 +14,6 @@
     "start:web": "npm run start",
     "import:rebrickable": "tsx src/importers/rebrickable.ts",
     "cache:set-parts": "tsx set-parts/scripts/cache-set-parts.ts",
-    "convert:checklist": "tsx set-parts/scripts/convert-checklist-export.ts",
     "reauthenticity": "tsx src/scripts/reauthenticity.ts",
     "relisting-kind": "tsx src/scripts/relisting-kind.ts",
     "replica-flood-report": "tsx src/scripts/replica-flood-report.ts",

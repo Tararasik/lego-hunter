@@ -99,15 +99,15 @@ export function PartsChecklistsPage() {
 
       <h1>Parts checklists</h1>
       <p className="muted browse-intro">
-        Sets with saved progress in this browser. Open a set to edit counts or
-        import from JSON on the checklist page.
+        Sets with saved progress in this browser. Open a set to edit counts on
+        the checklist page.
       </p>
 
       {rows.length === 0 ? (
         <p className="muted">
           No checklists yet. Open{" "}
-          <Link to="/sets/42133/parts">a set parts page</Link>, track parts, or
-          import <code>parts.json</code>.
+          <Link to="/sets/42133/parts">a set parts page</Link> and track parts
+          on the grid.
         </p>
       ) : (
         <div className="parts-table-wrap">

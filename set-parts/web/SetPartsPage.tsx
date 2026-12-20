@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { LegoSetPartsSnapshotJson } from "./api-types.js";
 import { progressFromCounts } from "./checklist-progress.js";
@@ -9,7 +9,6 @@ import {
   saveCollectedCounts,
   type CollectedCounts,
 } from "./checklist-storage.js";
-import { importExternalChecklist } from "./import-brickset-checklist.js";
 import { parsePartLengthLabel } from "./parse-part-length-label.js";
 import "./set-parts.css";
 
@@ -21,8 +20,6 @@ export function SetPartsPage() {
   const [loading, setLoading] = useState(true);
   const [hideSpares, setHideSpares] = useState(true);
   const [collected, setCollected] = useState<CollectedCounts>({});
-  const [importMessage, setImportMessage] = useState<string | null>(null);
-  const importInputRef = useRef<HTMLInputElement>(null);
 
   const refresh = searchParams.get("refresh") === "1";
 
@@ -113,46 +110,6 @@ export function SetPartsPage() {
     setSearchParams(next);
   }
 
-  async function handleImportFile(file: File) {
-    if (!setNumber || !data) return;
-    setImportMessage(null);
-
-    try {
-      const text = await file.text();
-      const payload: unknown = JSON.parse(text);
-      const result = importExternalChecklist(
-        payload,
-        data.lines,
-        setNumber,
-        collected
-      );
-
-      if (result.setNumberMismatch) {
-        const proceed = window.confirm(
-          `JSON is for set ${result.externalSetNumber}, but you are on ${setNumber}. Import anyway?`
-        );
-        if (!proceed) {
-          return;
-        }
-      }
-
-      saveCollectedCounts(setNumber, result.counts);
-      setCollected(result.counts);
-
-      const unmatchedNote =
-        result.unmatched.length > 0
-          ? ` ${result.unmatched.length} parts could not be matched.`
-          : "";
-      setImportMessage(
-        `Imported ${result.matchedLines} lines (${Object.keys(result.counts).length} with counts).${unmatchedNote}`
-      );
-    } catch (err) {
-      setImportMessage(
-        err instanceof Error ? err.message : "Import failed"
-      );
-    }
-  }
-
   if (loading) {
     return <p className="muted">Loading parts…</p>;
   }
@@ -210,30 +167,7 @@ export function SetPartsPage() {
           <button type="button" className="btn-secondary" onClick={requestRefresh}>
             Refresh from Rebrickable
           </button>
-          <input
-            ref={importInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="parts-import-input"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) {
-                void handleImportFile(file);
-              }
-              e.target.value = "";
-            }}
-          />
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => importInputRef.current?.click()}
-          >
-            Import checklist JSON
-          </button>
         </div>
-        {importMessage ? (
-          <p className="parts-import-message muted">{importMessage}</p>
-        ) : null}
       </div>
 
       <p className="muted parts-grid-hint">Tap a tile +1 · right-click −1</p>

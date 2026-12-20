@@ -246,15 +246,6 @@
   font-weight: 400;
 }
 
-.parts-import-input {
-  display: none;
-}
-
-.parts-import-message {
-  margin: 0.5rem 0 0;
-  font-size: 0.9rem;
-}
-
 .parts-checklists-table td:last-child {
   white-space: nowrap;
   font-size: 0.85rem;
