@@ -49,6 +49,12 @@ a {
   color: var(--text);
 }
 
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .site-nav a {
   font-size: 0.9rem;
   text-decoration: none;
